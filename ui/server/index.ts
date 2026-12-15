@@ -52,6 +52,7 @@ import { SlackStatus, registerSlack, statusView } from "./slack.ts";
 import { moduleProcessStates, writeModuleProcesses } from "../../engine/module-processes.ts";
 import { appendAudit, auditActor, auditFile, registerAudit } from "./audit.ts";
 import { registerRestart } from "./restart.ts";
+import { removeInstance, writeInstance } from "../../engine/start-ports.ts";
 import { HumanTrace, INBOX_ORDER, automationItems, buildInbox, inboxCounts, type InboxConnector, type InboxKind } from "./inbox.ts";
 import { listConnectors } from "./connectors.ts";
 import { registerSettings } from "./settings.ts";
@@ -2051,6 +2052,9 @@ app
   .then(async () => {
     app.log.info(`${currentConfig().app.name} UI server listening on ${HOST}:${PORT} — reach it at ${serverUrl(SERVER_ENV)}`);
     app.log.info(`API token file (0600): ${tokenFile(ROOT)}`);
+    // Where this swarm runs, for the next `npm start` of the same data directory (engine/start-ports.ts): it is not started twice.
+    writeInstance(ROOT, { pid: process.pid, port: PORT, ...(DEV_CLIENT_PORT !== undefined ? { clientPort: DEV_CLIENT_PORT } : {}) });
+    process.once("exit", () => removeInstance(ROOT, process.pid));
     if (!isLoopbackAddress(HOST) && HOST !== "localhost") {
       app.log.warn(`HOST=${HOST} is not a loopback address: the API is reachable from the network (token still required)`);
     }

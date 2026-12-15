@@ -198,6 +198,8 @@
  *       value, e.g. `config tracker` or `config server.port`.
  *   config-check
  *       Validate the config files; print warnings; exit 1 with the problems when invalid.
+ *   start-ports --port <n> --client-port <n> [--from-config "PORT SWARM_CLIENT_PORT"]
+ *       The ports scripts/start.sh uses: a taken default moves to a free one (saved locally); a taken chosen one stops it.
  *   pack list | pack new <name> | pack add <git URL | local folder> [--name <name>] [--no-typecheck] | pack remove <name> [--force]
  *       The packs under packs/ (engine/pack-cli.ts, docs/PACKS.md). Every directory there with a pack.ts
  *       is found by itself; `list` says for each whether it is enabled, where it came from and what it
@@ -270,6 +272,8 @@ import { installedModules, moduleOfIntent, moduleOn } from "./modules.js";
 import { buildCatalog, checkGuards, effectiveRules, evaluateClaim, evaluateGate, evaluateSignoff, guardWords, policyWords, scheduleOpen, triggerWords, writeBackHold, type Catalog, type Condition, type EffectiveRule } from "./automation.js";
 import { readPauses, readRecords, readRuleStates, writePause } from "./automation-store.js";
 import { moduleProcessLines, moduleProcessStates } from "./module-processes.js";
+import { choosePorts, setInConfigFile } from "./start-ports.js";
+import { spawnSync } from "node:child_process";
 import { CAPABILITIES } from "./connectors.js";
 import { type SwarmConfig, ConfigError, STATUS_CATEGORIES, canonicalAgentId, isFeatureKey, isIssueKey, moduleEnabled, statusCategoryOf, isTrackerUrl, automationOf, loadConfig, loadConfigDetailed, publicConfig, saveConfig, statusTargetText, swarmRoot, trackerLabel } from "./config.js";
 import { codeHostOf } from "./codehost.js";
@@ -1540,6 +1544,39 @@ function cmdConfig(args: string[]): void {
   else process.stdout.write(`${v}\n`);
 }
 
+/**
+ * The ports scripts/start.sh starts on (engine/start-ports.ts): `start-ports
+ * --port <n> --client-port <n> --from-config "<names>"`. Prints "<port>
+ * <clientPort>"; a default port that is taken moves to a free one (saved in
+ * config.local.json, said on stderr); a chosen one that is taken, or this
+ * swarm already running, stops with the reason (exit 1).
+ */
+async function cmdStartPorts(args: string[]): Promise<void> {
+  const { flags } = parseFlags(args);
+  const port = Number(flags.port);
+  const clientPort = Number(flags["client-port"]);
+  if (!Number.isInteger(port) || !Number.isInteger(clientPort)) fail("usage: start-ports --port <n> --client-port <n> [--from-config \"PORT SWARM_CLIENT_PORT\"]");
+  const root = swarmRoot();
+  const fromConfig = new Set(String(flags["from-config"] ?? "").split(/\s+/).filter(Boolean));
+  const holder = (p: number): string => {
+    const pid = spawnSync("lsof", ["-ti", `:${p}`, "-sTCP:LISTEN"], { encoding: "utf8" }).stdout?.split("\n")[0]?.trim();
+    if (!pid) return "";
+    const comm = spawnSync("ps", ["-o", "comm=", "-p", pid], { encoding: "utf8" }).stdout?.trim();
+    return `pid ${pid}${comm ? `: ${comm}` : ""}`;
+  };
+  const out = await choosePorts(
+    root,
+    [
+      { key: "server.port", env: "PORT", port, chosen: !fromConfig.has("PORT") || setInConfigFile(root, "server.port") },
+      { key: "server.clientPort", env: "SWARM_CLIENT_PORT", port: clientPort, chosen: !fromConfig.has("SWARM_CLIENT_PORT") || setInConfigFile(root, "server.clientPort") },
+    ],
+    { holder },
+  );
+  if (!out.ok) fail(out.problems.join("\n  "));
+  for (const m of out.moved) process.stderr.write(`⚠ port ${m.from} is in use (${holder(m.from) || "by another program"}) — using ${m.to} instead, saved as ${m.key} in this machine's config (change it in Settings → Server).\n`);
+  process.stdout.write(`${out.port} ${out.clientPort}\n`);
+}
+
 /** The separate processes of the enabled modules, one per line: `id|entry|ready or waiting|what is missing` (for scripts/start.sh; engine/module-processes.ts). */
 async function cmdModuleProcesses(): Promise<void> {
   process.stdout.write(moduleProcessLines(await moduleProcessStates({ root: swarmRoot(), appDir: CHECKOUT, env: process.env, config: loadConfig() })));
@@ -2134,6 +2171,7 @@ async function main(): Promise<void> {
   if (cmd !== given) process.stderr.write(`note: '${given}' is deprecated — use '${cmd}'\n`);
   // Stage transitions queue tracker status syncs from the configured map.
   if (cmd === "config-check") return cmdConfigCheck();
+  if (cmd === "start-ports") return cmdStartPorts(args);
   // Installing, listing and removing packs needs no config (and must work while the config is not valid).
   if (cmd === "pack") return void process.exit(await (await import("./pack-cli.js")).runPackCli(args));
   let cfg;
@@ -2241,7 +2279,7 @@ async function main(): Promise<void> {
     case "repo-remove":
       return cmdRepoRemove(args);
     case undefined:
-      fail("usage: tsx engine/cli.ts <features|feature|create-task|run-create|runs|run|run-claim|run-analysis|run-fail|run-cancel|issue-creates|claim-issue-create|link-issue|fail-issue-create|reconcile|tracker-pending|link-prs|rekey|apply-intents|next|gate|workflow|set-stage|patch|log|lease|checkpoint|release|enqueue|drop-repo|finish|delete|test-start|test-env|test-case|test-finish|test-report|repos|repo-add|repo-remove|automation|config|config-check|module-processes|pack|render> [args]");
+      fail("usage: tsx engine/cli.ts <features|feature|create-task|run-create|runs|run|run-claim|run-analysis|run-fail|run-cancel|issue-creates|claim-issue-create|link-issue|fail-issue-create|reconcile|tracker-pending|link-prs|rekey|apply-intents|next|gate|workflow|set-stage|patch|log|lease|checkpoint|release|enqueue|drop-repo|finish|delete|test-start|test-env|test-case|test-finish|test-report|repos|repo-add|repo-remove|automation|config|config-check|start-ports|module-processes|pack|render> [args]");
     default:
       fail(`unknown command: ${cmd}`);
   }

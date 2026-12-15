@@ -280,9 +280,13 @@ try {
   const envServer = (await (await fetch(`http://127.0.0.1:${port}/api/settings/server`, { headers: auth })).json()) as any;
   ok(envServer.meta.envOverrides.PORT === true && envServer.meta.envOverrides.SWARM_CLIENT_PORT === true, "the Server settings say that both ports come from the environment");
 
-  // A second start on the same ports is refused, without touching the first.
+  // A second start of the same swarm is refused — it says where the running one is — without touching the first.
   const second = spawnSync("bash", [path.join(app, "scripts", "start.sh")], { cwd: app, env: cleanEnv({ PORT: String(port), SWARM_CLIENT_PORT: String(clientPort) }), encoding: "utf8" });
-  ok(second.status === 1 && new RegExp(`port ${port} is already in use`).test(second.stderr), "a second start on the same port is refused with the reason");
+  ok(second.status === 1 && new RegExp(`this swarm is already running \\(pid \\d+\\) — open http://localhost:${clientPort}`).test(second.stderr), "a second start of the same swarm is refused, saying where it runs");
+  // Another swarm (another data directory) on ports someone chose that are taken: refused, with a free port to use instead.
+  const otherData = path.join(tmp, "other-data");
+  const third = spawnSync("bash", [path.join(app, "scripts", "start.sh")], { cwd: app, env: cleanEnv({ PORT: String(port), SWARM_CLIENT_PORT: String(clientPort), SWARM_DATA_DIR: otherData }), encoding: "utf8" });
+  ok(third.status === 1 && new RegExp(`port ${port} is in use[^\\n]*chosen \\(PORT or server\\.port\\)[^\\n]*e\\.g\\. PORT=\\d+ npm start`).test(third.stderr), "another swarm on a chosen port that is taken is refused, with a free port to use instead");
   ok((await fetch(`http://127.0.0.1:${port}/health`)).ok, "… and the first is still running");
 
   // Ctrl-C.

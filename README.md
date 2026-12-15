@@ -111,7 +111,8 @@ git clone <this repository> swarm && cd swarm
 npm start                   # same as ./scripts/start.sh
 ```
 
-Open **http://localhost:5173**. On first start the server
+Open the address it prints — **http://localhost:5173** unless that port is
+taken (see below). On first start the server
 
 - creates the data directory `.swarm/` in the checkout (set `SWARM_DATA_DIR`
   to keep it elsewhere) and a private API token, `.swarm/server-token`;
@@ -122,6 +123,18 @@ Open **http://localhost:5173**. On first start the server
   `server.clientPort`).
 
 Ctrl-C stops everything except agent runs in progress.
+
+**Ports that are taken.** The start script checks both ports first:
+
+- 7717 or 5173 held by another program, and you set no port: the swarm moves
+  to the next free one (7718, 5174, …), says so, and saves it in this
+  machine's config (`.swarm/config.local.json`), so its address stays the same
+  from then on. Settings → Server shows and changes it.
+- A port you chose (`PORT` / `SWARM_CLIENT_PORT`, or `server.port` /
+  `server.clientPort`) that is taken: it is not changed behind your back. The
+  start stops, naming what holds the port and a free one to use instead.
+- This same swarm (the same data directory) already running: nothing is
+  started beside it. The start stops and prints the address of the running one.
 
 ### 3. The setup wizard
 
@@ -1422,8 +1435,10 @@ Alternatives: the environment variables `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` and
   tick has run (`/swarm-tick`). Features live in `.swarm/features/*.json`.
 - **UI shows nothing / can't connect.** Make sure `npm start` (or both
   `npm run ui:server` and `npm run ui:client`) is running and that you opened
-  http://localhost:5173. "Port already in use" from `npm start` means an older
-  instance is still running; stop it first. The
+  the address `npm start` printed (5173 unless that port was taken). "This swarm
+  is already running" from `npm start` means it is — open the address it
+  names, or stop it first; "port … is in use" names what holds a port you
+  chose, and a free one to use instead. The
   server reads `.swarm/` relative to the repo root — start it from there.
 - **Nothing advances.** Non-blocked features advance on each tick; blocked ones
   wait on you. Check the feature's `stage` and `history`/`logs` in the UI, or

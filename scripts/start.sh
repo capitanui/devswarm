@@ -130,10 +130,6 @@ port_pids() {
     fuser "$1/tcp" 2>/dev/null | tr -s ' ' '\n' | grep -E '^[0-9]+$' || true
   fi
 }
-# Whether something accepts connections on a local port. Asked of Node (always here), so it needs no lsof/ss/nc.
-port_in_use() {
-  node -e 'const s=require("net").connect({host:"127.0.0.1",port:+process.argv[1]});s.setTimeout(1500);s.on("connect",()=>process.exit(0));s.on("error",()=>process.exit(1));s.on("timeout",()=>process.exit(1));' "$1" >/dev/null 2>&1
-}
 # Whether an http address answers with a success status.
 http_ok() {
   if command -v curl >/dev/null 2>&1; then curl -sf "$1" >/dev/null 2>&1
@@ -147,12 +143,14 @@ children_of() {
   fi
 }
 
-for port in "${BACKEND_PORT}" "${CLIENT_PORT}"; do
-  if port_in_use "${port}"; then
-    pid="$(port_pids "${port}" | head -1)"
-    fail "port ${port} is already in use${pid:+ (pid ${pid}: $(ps -o comm= -p "${pid}" 2>/dev/null))}. Is the swarm already running? Stop it first."
-  fi
-done
+# Ports that are taken (engine/start-ports.ts): this swarm already running stops the start, saying where it is; a
+# default port another program holds moves to the next free one, saved in this machine's config so the address stays;
+# a port someone chose (PORT / SWARM_CLIENT_PORT, server.port / server.clientPort) stops the start, with a free one to use.
+CHOSEN_PORTS="$(npx --no-install tsx "${ROOT}/engine/cli.ts" start-ports --port "${BACKEND_PORT}" --client-port "${CLIENT_PORT}" --from-config "${FROM_CONFIG}")" || fail "the swarm was not started (see above)."
+read -r BACKEND_PORT CLIENT_PORT <<EOF_PORTS
+${CHOSEN_PORTS}
+EOF_PORTS
+export SWARM_CLIENT_PORT="${CLIENT_PORT}"
 
 # --- Process management ------------------------------------------------------
 CORE_PIDS=()
