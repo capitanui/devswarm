@@ -2,6 +2,7 @@
   "name": "swarm",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "A development agent swarm: takes tracker issues through analysis, implementation, review, testing and release, with a human gate after analysis and an interactive UI. Tracker, code host, harness and services are configured; nothing company-specific is built in.",
   "engines": {

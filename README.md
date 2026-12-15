@@ -1468,3 +1468,7 @@ API against stand-in MCP servers, and takes one issue from discovery to done
 on each of the three lifecycle templates and on a lifecycle with a stage and
 an agent the core does not know — with every optional module off — with a scripted stand-in for the harness CLIs; it then runs the quick start
 above (`npm start`) in a clean clone. They never use ports 7717 or 5173.
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).
