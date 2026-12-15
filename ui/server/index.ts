@@ -51,6 +51,7 @@ import { CAPABILITIES } from "../../engine/connectors.ts";
 import { SlackStatus, registerSlack, statusView } from "./slack.ts";
 import { moduleProcessStates, writeModuleProcesses } from "../../engine/module-processes.ts";
 import { appendAudit, auditActor, auditFile, registerAudit } from "./audit.ts";
+import { registerRestart } from "./restart.ts";
 import { HumanTrace, INBOX_ORDER, automationItems, buildInbox, inboxCounts, type InboxConnector, type InboxKind } from "./inbox.ts";
 import { listConnectors } from "./connectors.ts";
 import { registerSettings } from "./settings.ts";
@@ -1174,6 +1175,14 @@ function validateIntent(body: unknown): { intent: Intent } | { error: string } {
 
 app.get("/health", async () => ({ ok: true }));
 
+// Settings → Server → Restart: asks the start script to start the whole swarm again (ui/server/restart.ts).
+registerRestart(app, {
+  repoDir: REPO_DIR,
+  restartFile: process.env.SWARM_RESTART_FILE?.trim() ?? "",
+  env: process.env,
+  configPorts: () => currentConfig().server,
+});
+
 app.get("/api/features", async () => {
   return listFeatures();
 });
@@ -1913,6 +1922,8 @@ await registerSettings(app, {
     appDir: REPO_DIR,
     clientUrl: devClientUrl(SERVER_ENV),
     platform: process.platform,
+    /** Whether Restart can work: only the start script can start the swarm again. */
+    restartable: !!process.env.SWARM_RESTART_FILE?.trim(),
   }),
   agentExists: (agent: string) => {
     try {

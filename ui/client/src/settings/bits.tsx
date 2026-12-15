@@ -8,6 +8,7 @@ import { SettingsError, getSection, putSection, type FieldError, type SectionVie
  */
 
 import { markDirty } from "./settingsModel";
+import { RestartButton } from "./Restart";
 
 export type Toast = (text: string, kind: "ok" | "err") => void;
 
@@ -142,7 +143,10 @@ export function RestartNotice({ paths }: { paths: string[] }) {
   if (!paths.length) return null;
   return (
     <div className="banner banner-warn st-notice st-restart" role="status">
-      <strong>Restart needed.</strong> Saved, but the running server still uses the earlier value of {paths.map((p, i) => <code key={p}>{i ? ", " : ""}{p}</code>)}. Stop the swarm and start it again to apply.
+      <strong>Restart needed.</strong> Saved, but the running server still uses the earlier value of {paths.map((p, i) => <code key={p}>{i ? ", " : ""}{p}</code>)}. Restart the swarm to apply.
+      <div className="st-restart-row">
+        <RestartButton label="Restart Now" />
+      </div>
     </div>
   );
 }

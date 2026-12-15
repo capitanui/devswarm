@@ -25,7 +25,7 @@ import { changedPaths } from "../../engine/settings.ts";
 export { appendAudit, auditActor, auditFile, readAudit, type AuditCommand, type AuditEntry } from "../../engine/audit.ts";
 
 /** Routes whose mutations are settings changes. */
-export const AUDITED_PREFIXES = ["/api/settings", "/api/connectors", "/api/secrets", "/api/agent-settings", "/api/repos", "/api/profile", "/api/onboarding", "/api/schedules", "/api/slack", "/api/automation", "/api/packs"];
+export const AUDITED_PREFIXES = ["/api/settings", "/api/connectors", "/api/secrets", "/api/agent-settings", "/api/repos", "/api/profile", "/api/onboarding", "/api/schedules", "/api/slack", "/api/automation", "/api/packs", "/api/server"];
 /** Not a settings change: the Slack bot's own report of how it is doing, every few seconds. */
 const NOT_AUDITED = new Set(["/api/slack/heartbeat", "/api/automation/validate", "/api/automation/slack"]);
 

@@ -20,6 +20,11 @@
 #   ./scripts/start.sh --no-slack     # skip a module's process: --no-<module id> (for the Slack bot also SLACK=0)
 #   ./scripts/start.sh --kill-agents  # on Ctrl-C also kill running agent runs (or KILL_AGENTS=1)
 #
+# Settings → Server → Restart (or POST /api/server/restart) asks this script to
+# stop the server, the control panel and the module processes and start again
+# from the top, with the options and environment it was first given — so a port,
+# a module or a pack saved since then takes effect. Agent runs keep running.
+#
 # By default Ctrl-C leaves running agent runs (detached harness processes) alone: they
 # finish on their own and the next start adopts them. Ones that die anyway are
 # resumed by the server's recovery sweeper.
@@ -34,6 +39,14 @@
 #
 # (Make it executable once with: chmod +x scripts/start.sh)
 set -euo pipefail
+
+# What this script was started with, before it sets anything: a restart asked for from the control panel starts it
+# again with exactly these, so a value it derived from the config last time (a port) is read from the config again.
+START_ARGS=("$@")
+START_ENV_NAMES="PORT SWARM_CLIENT_PORT SWARM_DATA_DIR SWARM_ROOT SWARM_FROM_CONFIG SWARM_MODULE_SUPERVISOR SWARM_RESTART_FILE"
+for v in ${START_ENV_NAMES}; do
+  if eval "[ -n \"\${${v}+x}\" ]"; then eval "START_SET_${v}=1; START_VAL_${v}=\"\${${v}}\""; else eval "START_SET_${v}=0"; fi
+done
 
 # Resolve the repo root from this script's location so cwd doesn't matter.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +68,7 @@ KILL_AGENTS="${KILL_AGENTS:-0}"
 for arg in "$@"; do
   case "${arg}" in
     --kill-agents) KILL_AGENTS=1 ;;
-    -h|--help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     --no-?*) SKIP_MODULES="${SKIP_MODULES}${arg#--no-} " ;;
     *) echo "unknown option: ${arg} (try --help)" >&2; exit 2 ;;
   esac
@@ -103,6 +116,9 @@ MODULE_PROCESSES_FILE="${DATA_DIR}/.swarm/module-processes"
 rm -f "${MODULE_PROCESSES_FILE}"   # a list left by an earlier run says nothing about this one
 # Tells the server that something here starts and stops the module processes it lists.
 export SWARM_MODULE_SUPERVISOR=1
+# The server writes this file to ask for a restart (Settings → Server → Restart); the loop at the bottom acts on it.
+export SWARM_RESTART_FILE="${DATA_DIR}/.swarm/restart-requested"
+rm -f "${SWARM_RESTART_FILE}"   # a request left by an earlier run is not one for this run
 
 # Pids listening on a TCP port, one per line (empty when none, or when no tool here can tell).
 port_pids() {
@@ -180,6 +196,19 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'cleanup; exit 130' INT TERM
+
+# Stop everything this run started (never agent runs) and start this script again with what it was first given.
+restart_swarm() {
+  echo ""
+  echo "==> Restart asked for from the control panel."
+  KILL_AGENTS=0
+  cleanup
+  for v in ${START_ENV_NAMES}; do
+    if eval "[ \"\${START_SET_${v}}\" = 1 ]"; then eval "export ${v}=\"\${START_VAL_${v}}\""; else unset "${v}"; fi
+  done
+  echo "==> Starting again."
+  exec bash "${ROOT}/scripts/start.sh" ${START_ARGS[@]+"${START_ARGS[@]}"}
+}
 
 # Run a command in the background with every output line prefixed by its
 # component name. The subshell makes $! a parent of both the command and the
@@ -319,8 +348,13 @@ echo ""
 # is reported and, while its module is still on and set up, started again
 # after a short wait. The list of module processes the server keeps is read
 # on every round: a change starts or stops what it says (and starts a process
-# that had died at once). (Polling instead of `wait -n` keeps macOS's bash 3.2 happy.)
+# that had died at once). A restart asked for from the control panel is acted on here too.
+# (Polling instead of `wait -n` keeps macOS's bash 3.2 happy.)
 while true; do
+  if [ -f "${SWARM_RESTART_FILE}" ]; then
+    rm -f "${SWARM_RESTART_FILE}"
+    restart_swarm
+  fi
   for pid in "${CORE_PIDS[@]}"; do
     if ! kill -0 "${pid}" 2>/dev/null; then
       echo "==> A core component exited — stopping the rest."

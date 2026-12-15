@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { RestartButton } from "./Restart";
 import {
   SettingsError,
   checkWorkflow,
@@ -1169,6 +1170,8 @@ interface ServerMeta {
   appDir?: string;
   clientUrl?: string;
   platform?: string;
+  /** Whether Restart can work: only the start script can start the swarm again. */
+  restartable?: boolean;
 }
 
 export function ServerSection({ onToast, onChanged }: SectionProps) {
@@ -1215,6 +1218,9 @@ export function ServerSection({ onToast, onChanged }: SectionProps) {
               </p>
             )}
             <SaveBar dirty={form.dirty} busy={form.busy} onSave={() => void form.save()} onReset={form.reset} />
+          </Group>
+          <Group title="Restart" hint="Stop the server, this control panel and the module processes, and start them again with what is saved now. Agent runs keep running.">
+            <RestartButton primary restartable={meta.restartable} />
           </Group>
           <Group title="This server" hint="Read-only.">
             <dl className="st-facts">

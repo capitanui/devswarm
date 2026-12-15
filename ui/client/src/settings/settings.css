@@ -825,3 +825,18 @@
 .st-pack-facts {
   margin-top: 12px;
 }
+
+/* Restart the swarm (Restart.tsx) */
+.st-restart-row {
+  margin-top: 8px;
+}
+.st-restart-error {
+  margin: 6px 0 0;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: var(--fs-sm);
+}
+.st-restart-btn {
+  align-self: flex-start;
+}

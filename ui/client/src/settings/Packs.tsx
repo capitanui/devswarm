@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { RestartButton } from "./Restart";
 import { SettingsError, cancelPackPreview, getPacks, installPack, previewPack, removeInstalledPack, type InstalledPack, type PackContents, type PackInstallResult, type PackPreview } from "./api";
 import { Dialog, Field, Group, Notices, Text, type Toast } from "./bits";
 
@@ -194,6 +195,9 @@ export function PacksGroup({ onToast, loaded, onChanged }: { onToast: Toast; /**
       {removed && (
         <div className="banner banner-warn st-notice" role="status">
           {removed}
+          <div className="st-restart-row">
+            <RestartButton label="Restart Now" />
+          </div>
         </div>
       )}
       {done && (
@@ -201,6 +205,11 @@ export function PacksGroup({ onToast, loaded, onChanged }: { onToast: Toast; /**
           <strong>
             {done.name} is installed in <code>{done.path}</code>. It is not enabled, and it is not loaded yet.
           </strong>
+          {done.typecheck.ok && (
+            <div className="st-restart-row">
+              <RestartButton label="Restart Now" />
+            </div>
+          )}
           <ul className="st-list">
             {done.next.map((n) => (
               <li key={n}>{n}</li>
