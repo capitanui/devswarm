@@ -34,7 +34,7 @@ import { fileURLToPath } from "node:url";
 import { installedModules } from "../engine/modules.ts";
 import { shippedPackNames } from "../engine/pack-install.ts";
 import { installedPackNames, linkedPackNames, registrySource } from "../scripts/gen-pack-registry.ts";
-import { EXAMPLE_PACK, packFilesBesidesDemo } from "./clone.ts";
+import { EXAMPLE_PACK, packFilesBesidesDemo, privatePackNames, publicGitignore } from "./clone.ts";
 
 const REPO = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 let checks = 0;
@@ -49,16 +49,16 @@ ok(fs.readFileSync(path.join(REPO, "packs", "index.ts"), "utf8") === registrySou
 if (fs.existsSync(path.join(REPO, ".git"))) {
   const git = (args: string[]) => spawnSync("git", ["-C", REPO, ...args], { encoding: "utf8" });
   // What is tracked, or would be by `git add -A` (the change this runs on may not be committed yet).
-  const tracked = git(["ls-files", "-co", "--exclude-standard", "--", "packs"]).stdout.trim().split("\n").filter((f) => fs.existsSync(path.join(REPO, f)));
+  const tracked = git(["ls-files", "-co", "--exclude-standard", "--", "packs"]).stdout.trim().split("\n").filter((f) => fs.existsSync(path.join(REPO, f)) && !privatePackNames(REPO).some((name) => f.startsWith(`packs/${name}/`)));
   checks++;
   assert.deepStrictEqual(packFilesBesidesDemo(tracked), ["packs/README.md"], "nothing under packs/ is tracked but its README and the demo pack");
   ok(["pack.ts", "pack.json", "README.md", "tests/greeting.test.ts"].every((f) => tracked.includes(`packs/${EXAMPLE_PACK}/${f}`)), "the demo pack is tracked: it ships with the swarm");
   const ignored = (f: string): boolean => git(["check-ignore", "-q", f]).status === 0;
   ok(ignored("packs/index.ts") && ignored("packs/some-pack/pack.ts") && ignored("packs/some-pack/engine/x.ts") && ignored("packs/some-pack"), "the pack registry and a pack put into packs/<name>/ are ignored");
   ok(!ignored(`packs/${EXAMPLE_PACK}/pack.ts`) && !ignored(`packs/${EXAMPLE_PACK}/client/new-file.tsx`) && !ignored("packs/README.md") && ignored(`packs/${EXAMPLE_PACK}/node_modules/x/index.js`), "the demo pack and the README are not — a new file of the demo pack is tracked like the rest of it");
-  const rule = fs.readFileSync(path.join(REPO, ".gitignore"), "utf8").split("\n").filter((l) => /^!?\/packs\//.test(l));
+  const rule = publicGitignore(REPO, fs.readFileSync(path.join(REPO, ".gitignore"), "utf8")).split("\n").filter((l) => /^!?\/packs\//.test(l));
   checks++;
-  assert.deepStrictEqual([rule, shippedPackNames(REPO)], [["/packs/*", "!/packs/README.md", `!/packs/${EXAMPLE_PACK}/`], [EXAMPLE_PACK]], "the rule: everything under packs/ is ignored, then one line lists each tracked pack back in");
+  assert.deepStrictEqual([rule, shippedPackNames(REPO).filter((name) => !privatePackNames(REPO).includes(name))], [["/packs/*", "!/packs/README.md", `!/packs/${EXAMPLE_PACK}/`], [EXAMPLE_PACK]], "the rule: everything under packs/ is ignored, then one line lists each tracked pack back in");
 }
 // The generator lists real directories only: a linked pack cannot work (its code imports the core by relative path).
 {

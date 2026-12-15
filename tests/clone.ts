@@ -40,6 +40,29 @@ const ignoredPack = (repo: string, rel: string): boolean => {
   const m = /^packs\/([^/]+)/.exec(rel);
   return !!m && rel !== "packs/README.md" && !shippedPackNames(repo).includes(m[1]);
 };
+/**
+ * Packs of one organisation that a branch kept for it tracks (`"private": true` in their pack.json). The tree these
+ * tests reason about is the one that is published: such a pack is not part of it, and neither is its .gitignore line.
+ */
+export function privatePackNames(repo: string): string[] {
+  return shippedPackNames(repo).filter((name) => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(repo, "packs", name, "pack.json"), "utf8")).private === true;
+    } catch {
+      return false;
+    }
+  });
+}
+const withoutPrivatePacks = (repo: string, files: string[]): string[] => {
+  const priv = privatePackNames(repo);
+  return priv.length ? files.filter((f) => !priv.some((name) => f.startsWith(`packs/${name}/`))) : files;
+};
+/** The .gitignore of the published tree: without the lines that track a private pack. */
+export function publicGitignore(repo: string, text: string): string {
+  const priv = privatePackNames(repo);
+  return priv.length ? text.split("\n").filter((line) => !priv.some((name) => line === `!/packs/${name}/`) && !/^# Internal branch only:/.test(line)).join("\n") : text;
+}
+
 const ignoredFile = (name: string): boolean => name === ".DS_Store" || name.endsWith(".tsbuildinfo") || name.endsWith(".local");
 
 function walk(repo: string, dir = ""): string[] {
@@ -61,13 +84,13 @@ export function hasGitHistory(repo: string): boolean {
 
 /** The files of the committed tree, relative to `repo`, with `/` separators, sorted. */
 export function treeFiles(repo: string): string[] {
-  if (!hasGitHistory(repo)) return walk(repo).sort();
+  if (!hasGitHistory(repo)) return withoutPrivatePacks(repo, walk(repo)).sort();
   const r = spawnSync("git", ["ls-files", "-co", "--exclude-standard", "-z"], { cwd: repo, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(`git ls-files failed in ${repo}: ${r.stderr}`);
-  return r.stdout
-    .split("\0")
-    .filter((f) => f && fs.existsSync(path.join(repo, f)))
-    .sort();
+  return withoutPrivatePacks(
+    repo,
+    r.stdout.split("\0").filter((f) => f && fs.existsSync(path.join(repo, f))),
+  ).sort();
 }
 
 /** The directories under packs/ (each is one pack). */
@@ -111,7 +134,8 @@ export function freshClone(repo: string, dest: string, opts: CloneOptions = {}):
   for (const f of files) {
     const to = path.join(dest, f);
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.copyFileSync(path.join(repo, f), to);
+    if (f === ".gitignore") fs.writeFileSync(to, publicGitignore(repo, fs.readFileSync(path.join(repo, f), "utf8")));
+    else fs.copyFileSync(path.join(repo, f), to);
     // Executable bits travel with a clone.
     fs.chmodSync(to, fs.statSync(path.join(repo, f)).mode & 0o777);
   }
