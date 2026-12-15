@@ -343,13 +343,24 @@ for (const f of Object.keys(ALLOWED)) ok(needed.has(f), `${f} still needs its al
   ];
   // Everything a clone has: no directory is left out. Of packs/ that is the README and the demo pack that ships with
   // the swarm — scanned like the rest — and no pack that was installed here (those are ignored by git).
-  const tree = treeFiles(REPO).filter((f) => !BINARY.test(f));
   const shipped = shippedPackNames(REPO);
+  // A pack whose pack.json says `"private": true` belongs to one organisation: a branch kept for that organisation
+  // may track it (its own line in .gitignore), and what is in it is that organisation's business, not this rule's.
+  // The tree that is published tracks none: there the list below is the demo pack alone.
+  const privatePacks = shipped.filter((name) => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(REPO, "packs", name, "pack.json"), "utf8")).private === true;
+    } catch {
+      return false;
+    }
+  });
+  if (privatePacks.length) console.log(`neutral-lint: this tree carries private packs (${privatePacks.join(", ")}) — it is NOT the tree to publish; they are left out of the scan`);
+  const tree = treeFiles(REPO).filter((f) => !BINARY.test(f) && !privatePacks.some((name) => f.startsWith(`packs/${name}/`)));
   const packFiles = tree.filter((f) => f.startsWith("packs/") && f !== "packs/README.md");
   ok(packFiles.every((f) => shipped.includes(f.split("/")[1])) && tree.some((f) => f.startsWith("engine/migrations/")) && !tree.some((f) => f.startsWith("examples/")), "of packs/ the tree has only what ships with the swarm, and that and the migrations are scanned like the rest");
   // With history (a clone): exactly the demo pack, whole. (A copy made without packs has none, and nothing to scan there.)
   if (hasGitHistory(REPO)) {
-    same(shipped, [EXAMPLE_PACK], "one pack ships with the swarm: the demo pack");
+    same(shipped.filter((name) => !privatePacks.includes(name)), [EXAMPLE_PACK], "one pack ships with the swarm: the demo pack (a private pack is tracked only on an organisation's own branch, and says so in its pack.json)");
     ok(["pack.ts", "pack.json", "README.md", "agents/greeter.md", "engine/greeting.ts", "server/greeting.ts", "client/GreetingTab.tsx", "tests/greeting.test.ts"].every((f) => packFiles.includes(`packs/${EXAMPLE_PACK}/${f}`)), "… and every file of it is in the scanned tree");
   }
   /** This file holds the rules and their samples. */
@@ -359,7 +370,9 @@ for (const f of Object.keys(ALLOWED)) ok(needed.has(f), `${f} still needs its al
   ok(!whole || tree.length > files.length && ["README.md", "package-lock.json", "ui/client/package-lock.json", "docs/ARCHITECTURE.md", "scripts/start.sh", ".gitignore", "tests/e2e.test.ts"].every((f) => tree.includes(f)), `the committed tree is scanned whole (${tree.length} files)`);
   const treeProblems: string[] = [];
   for (const f of tree) {
-    const text = fs.readFileSync(path.join(REPO, f), "utf8");
+    let text = fs.readFileSync(path.join(REPO, f), "utf8");
+    // The one place a private pack is named outside its own directory: the line of .gitignore that tracks it.
+    if (f === ".gitignore") text = text.split("\n").map((line) => (privatePacks.some((name) => line === `!/packs/${name}/`) ? "" : line)).join("\n");
     // The names kept as digests: anywhere in the file, in its path too. (The text found is not printed: the report would carry it.)
     for (const at of findNames(text)) treeProblems.push(`${f}:${text.slice(0, at).split("\n").length}: a name that must not be in this tree (column ${at - text.lastIndexOf("\n", at - 1)})`);
     if (findNames(f).length) treeProblems.push(`${f}: a name that must not be in this tree, in the file's path`);
