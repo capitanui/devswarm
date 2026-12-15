@@ -52,9 +52,9 @@ import { EXAMPLE_PACK } from "./clone.ts";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.dirname(HERE);
 /**
- * Whether the example pack (examples/packs/) is installed in this checkout: the config block of a pack's module
- * is validated by the fragment the pack brings, which is checked only then. It is not in a clone;
- * tests/example-pack.test.ts runs this file again in a copy that has it.
+ * Whether the demo pack (packs/hello-world) is here: the config block of a pack's module is validated by the
+ * fragment the pack brings, which is checked only then. It is in every clone, and not in a copy made without
+ * packs (tests/no-pack-build.test.ts).
  */
 const PACK = fs.existsSync(path.join(REPO, "packs", EXAMPLE_PACK, "pack.ts"));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "config-test-"));

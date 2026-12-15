@@ -1,6 +1,6 @@
 # Writing a pack
 
-A **pack** is a directory installed under `packs/` that holds everything
+A **pack** is a directory under `packs/` that holds everything
 specific to one company, one team or one installation, so that none of it has
 to be in the core:
 
@@ -13,13 +13,26 @@ to be in the core:
 - test-environment providers;
 - an example profile, and its own tests.
 
-A pack that is installed does nothing until it is enabled in the config
-(`packs: ["<name>"]`, or **Settings → Modules → Packs**). The core never names
-a pack: it finds packs through one generated file, `packs/index.ts`.
+**The packs folder is where packs are found.** Every directory under `packs/`
+that has a `pack.ts` is a pack of this checkout — found by itself at the next
+start, with nothing to register — and is listed in **Settings → Modules →
+Packs** and by `npx tsx engine/cli.ts pack list`, with what it brings (its
+modules and agents) and where it came from: *shipped with the swarm* or
+*installed on this machine*. A pack that is found does nothing until it is
+enabled in the config (`packs: ["<name>"]`, or ticking it under **Settings →
+Modules → Packs**); a fresh install enables none. The core never names a
+pack: it finds packs through one generated file, `packs/index.ts`.
 
-A pack is not part of this repository. `packs/` is ignored by git (all but
-its README), so a pack is its own directory with its own history, brought in
-by [installing it](#installing-a-pack):
+One pack ships in the folder: the demo pack, `packs/hello-world`. It is there
+to be looked at, switched on, and copied — the way to start a pack of your
+own is to **copy the demo**:
+
+```bash
+npx tsx engine/cli.ts pack new <name>      # packs/<name>: the demo pack under names derived from <name>
+```
+
+([Build your first module](#build-your-first-module) goes through it.) A pack
+that exists somewhere else is brought in by [installing it](#installing-a-pack):
 
 ```bash
 npx tsx engine/cli.ts pack add <git URL | local folder>
@@ -30,8 +43,14 @@ npm start
   under `packs/` by `npm install`, `npm start`, `npm run typecheck`, the
   client build and the tests (`scripts/gen-pack-registry.ts`; by hand:
   `npm run packs:registry`) — and by the engine itself when a command is run
-  in a checkout that does not have the file yet. It is never committed, and
-  the checkout stays clean (`git status` shows nothing).
+  in a checkout that does not have the file yet. It is never committed.
+- **What git tracks.** Of `packs/` this repository tracks the README and the
+  demo pack; every other `packs/<name>/` is ignored (`.gitignore`), so a
+  pack you install, clone or create there leaves the checkout clean
+  (`git status` shows nothing) and can be a repository of its own. To track
+  a further pack in this repository instead, add one line for it to
+  `.gitignore`: `!/packs/<name>/`. That list is also what "shipped with the
+  swarm" means in the pack list.
 - **A real directory, not a symbolic link.** A pack's code imports the core
   by relative path (`../../engine/…`), which resolves from where the files
   really are. A linked pack is reported and left out of the registry, but the
@@ -53,9 +72,19 @@ npm start
 
 ```bash
 npx tsx engine/cli.ts pack list
+npx tsx engine/cli.ts pack new <name> [--no-typecheck]
 npx tsx engine/cli.ts pack add <git URL | local folder> [--name <name>] [--no-typecheck]
 npx tsx engine/cli.ts pack remove <name> [--force]
 ```
+
+`pack list` prints every pack found under `packs/`, one line each — whether
+the config enables it, where it came from, its modules and its agents:
+
+```
+hello-world  [available, not enabled — shipped with the swarm]  modules: greeting; agents: greeter, greeting-reviewer
+```
+
+`pack new` is described under [Make it yours](#3-make-it-yours).
 
 `pack add`
 
@@ -102,7 +131,10 @@ pack's server code — your own pack's, while you write it — also takes a
 restart.
 
 `pack remove <name>` deletes `packs/<name>` and rewrites the registry. It
-refuses while the config lists the pack in `packs`, unless `--force`. The
+refuses while the config lists the pack in `packs`, unless `--force`. (The
+demo pack can be removed like any other, but there is no need to: a pack that
+is not enabled does nothing, and since this repository tracks it, git shows
+its files as deleted — `git checkout -- packs/hello-world` brings it back.) The
 settings the pack's modules had stay in the config, and are reported as
 "module <id> is configured but its pack is not installed — install it or
 remove the block" until you remove them or install the pack again.
@@ -125,24 +157,27 @@ something, and each preview, install and removal is written to the audit log
 or password of a URL.
 
 **By hand** it is still a clone or a copy: `git clone <repository>
-packs/<name>` or `cp -R <folder> packs/<name>`, then `npm start`.
+packs/<name>` or `cp -R <folder> packs/<name>`, then `npm start`. The folder
+is found by itself: after the next start it is listed under Settings →
+Modules → Packs, available and not enabled.
 
 ## Build your first module
 
-The repository has one example pack, `examples/packs/hello-world`: one
-module, **Greeting**, with one of everything. It is not installed in a
-clone. Install it, look at it work, then change it into your own.
+The repository ships one pack, the demo pack `packs/hello-world`: one
+module, **Greeting**, with one of everything. It is in the packs folder of
+every clone, found like any other pack, and enabled nowhere. Switch it on,
+look at it work, then copy it into a pack of your own.
 
-### 1. Install and enable it
+### 1. Enable it
 
 ```bash
-npx tsx engine/cli.ts pack add examples/packs/hello-world
+npx tsx engine/cli.ts pack list
 npm start
 ```
 
-`pack add` copies the example to `packs/hello-world`, checks it against the
-core and lists what it brings: the module `greeting`, the agents `greeter`
-and `greeting-reviewer`. It enables nothing.
+There is nothing to install: `pack list` already shows `hello-world`,
+*available, not enabled — shipped with the swarm*, with what it brings: the
+module `greeting`, the agents `greeter` and `greeting-reviewer`.
 
 Open the control panel, **Settings → Modules**: enable the pack
 `hello-world`, switch **Greeting** on, and restart (`Ctrl-C`, `npm start`) —
@@ -163,7 +198,7 @@ navigation. The same in `.swarm/config.json`:
 | File | What it shows |
 |---|---|
 | `pack.ts` | The declaration. One module with the id `greeting` (the config switch `modules.greeting.enabled`), a **config block** at `greeting` with its schema (`name`, `shout`), the agent it brings, its CLI, its server entry, its tab, and what its runs are called and capped at. Data only: it imports nothing but types. |
-| `pack.json` | The pack's description, shown in Settings. A real pack also lists here what it adds to core agents. |
+| `pack.json` | The pack's description, shown in Settings. A real pack also lists here what it adds to core agents. `"template": true` marks the demo as the pack `pack new` copies; a copy does not have it. |
 | `agents/greeter.md` | **The agent**: frontmatter (`id`, `tier`, `job`, `abilities`) and a prompt that uses placeholders (`{{swarmName}}`, `{{swarmRoot}}`) and writes its result through the pack's CLI. It is rendered for the harness only while the module is on. |
 | `agents/greeting-reviewer.md` | **An agent for a lifecycle stage.** No `job`: it works whatever stage the workflow gives it, and its prompt takes that stage, where it hands on to and where it sends work back from placeholders (`{{workflowRole}}`, `{{nextStage}}`, `{{backStage}}`). Not rendered until the config has a stage for it — see [A stage of the lifecycle](#a-stage-of-the-lifecycle). |
 | `engine/greeting.ts` | The module's logic as pure functions — what the test, the CLI and the route all call. |
@@ -172,7 +207,7 @@ navigation. The same in `.swarm/config.json`:
 | `server/greeting.ts` | **The server route**: exports `serverModule`, whose `register(app, ctx)` adds `GET /api/greeting` and `POST /api/greeting/ask`. The second starts the agent with `ctx.spawnJob`, so the run goes through the launch policy, the capability gate and the run registry like any other. |
 | `client/index.tsx` | Maps the module id and tab id of `pack.ts` to a lazily loaded component. |
 | `client/GreetingTab.tsx`, `client/greeting.css` | **The tab**: fetches the route, shows the greeting, has a button that asks the agent for a line. Its styles are its own file, with its own class prefix. |
-| `tests/greeting.test.ts` | **The test**: a plain script — the logic, the declaration, the config block, the CLI. `npm test` runs it while the pack is installed. |
+| `tests/greeting.test.ts` | **The test**: a plain script — the logic, the declaration, the config block, the CLI. `npm test` runs it (`npm run test:packs` runs the tests of every pack in the folder). |
 
 Try the pieces from a shell (the data directory is `.swarm/` unless
 `SWARM_DATA_DIR` names another):
@@ -186,21 +221,53 @@ curl -H "Authorization: Bearer $(cat .swarm/server-token)" http://127.0.0.1:7717
 
 ### 3. Make it yours
 
-1. Copy the directory under a name of your own — lower case, digits and
-   dashes: `cp -R examples/packs/hello-world packs/acme` (a pack you are
-   writing lives in `packs/` from the start; `pack add` is for one that exists).
-2. In `pack.ts` set `name: "acme"` (it must be the directory's name) and
-   change the paths that start with `packs/hello-world/` (`clis`, `server`);
-   the agent's prompt names the CLI path too.
-3. Rename the module: its `id` (and with it the config switch), the `config`
-   path, the route addresses, the tab id in `pack.ts` and `client/index.tsx`,
-   the `id` of `serverModule`. A module id is unique among everything
-   installed.
-4. Replace the logic, the agent's prompt and the tab with your own. Add
-   fields to the config schema as you need them; a value the schema does not
-   allow is reported by `npm run engine -- config-check` and in Settings.
-5. `npm test`. Then make the directory a repository of its own
-   (`git init packs/acme`) — this checkout ignores it.
+**Copy the demo.** A pack you write lives in `packs/` from the start, and it
+starts as a copy of the demo pack under names of its own:
+
+```bash
+npx tsx engine/cli.ts pack new acme-reports
+```
+
+1. `pack new <name>` copies `packs/hello-world` to `packs/<name>` and renames,
+   in every file and every file name, what has to be unique among everything
+   installed — all derived from `<name>` (lower-case words joined by dashes,
+   starting with a letter):
+
+   | | In the demo | In `pack new acme-reports` | How it is derived |
+   |---|---|---|---|
+   | The pack: its directory, `name:` in `pack.ts`, the `packs/<name>/…` paths (`clis`, `server`, the CLI path in the agent's prompt) | `hello-world` | `acme-reports` | the name |
+   | The module: its `id` — and with it the switch `modules.<id>.enabled`, the config block (`config.path`), the tab id in `pack.ts` and `client/index.tsx`, the `id` of `serverModule`, the directory of its state | `greeting` | `acmeReports` | the name in camelCase |
+   | The module's title and the tab's label | `Greeting` | `Acme Reports` | the name as words |
+   | Files, routes, CSS classes | `engine/greeting-cli.ts`, `/api/greeting`, `.hw-greeting` | `engine/acme-reports-cli.ts`, `/api/acme-reports`, `.hw-acme-reports` | the name as it is |
+   | Types, functions, constants | `GreetingConfig`, `composeGreeting`, `GREETING_DEFAULTS` | `AcmeReportsConfig`, `composeAcmeReports`, `ACME_REPORTS_DEFAULTS` | PascalCase, UPPER_SNAKE_CASE |
+   | The agents (files, `id:`, the module's `agents`, the run names) | `greeter`, `greeting-reviewer` | `acme-reports-greeter`, `acme-reports-reviewer` | the name in front; an agent named after the module follows the module |
+
+   It then rewrites the registry, compiles the copy against the core (engine,
+   server, client, tests) and prints the renames and the next steps. The copy
+   gets a `pack.json` and a README of its own, and is not a template.
+   Nothing is enabled, and the demo pack is not touched.
+2. It refuses a name that is not one, a name that exists under `packs/`, and
+   a name whose module id, config block or agents are taken already (by the
+   core or by another pack here — a module id is unique among everything
+   installed). A name under which the copy does not compile — a word of the
+   demo's own code, such as `note` — is refused too, and the copy is removed
+   again.
+3. The copy is found by itself like any pack: enable it under **Settings →
+   Modules** (it can run beside the demo — they share nothing), restart.
+4. Replace the logic, the agents' prompts and the tab with your own — the
+   copy still does what the demo does. Add fields to the config schema as you
+   need them; a value the schema does not allow is reported by
+   `npm run engine -- config-check` and in Settings.
+5. `npx tsx packs/<name>/tests/<name>.test.ts`, then `npm test`. This
+   checkout's git ignores `packs/<name>/`: make it a repository of its own
+   (`git init packs/<name>`), or track it here by adding the line
+   `!/packs/<name>/` to `.gitignore`.
+
+By hand it is the same steps: `cp -R packs/hello-world packs/acme`, set
+`name: "acme"` in `pack.ts` (it must be the directory's name), change the
+paths that start with `packs/hello-world/`, rename the module (`id`, `config`
+path, route addresses, tab id, the `id` of `serverModule`) and the agents,
+and take `"template": true` out of `pack.json`.
 
 The rest of this page is the reference for each part.
 
@@ -351,7 +418,7 @@ What the engine does for you, and what the prompt therefore must not do:
 
 A pack may ship a suggested lifecycle in its `profile.json` (an example
 config: `workflow.stages` with its stages in place); importing it is the
-installation's choice. The example pack has the smallest case:
+installation's choice. The demo pack has the smallest case:
 `agents/greeting-reviewer.md` and, in its README, the stage entry for it.
 `tests/agents-lint.test.ts` renders it on a workflow with that stage, and
 `tests/e2e.test.ts` runs a whole issue through a lifecycle with a stage and
@@ -581,20 +648,26 @@ Two core tests concern every pack:
   class), and when any committed file — tests and docs included — names a
   company, a team or a person. The core reaches a pack through the registry
   only; a test that exercises a pack belongs in the pack's own `tests/`.
-- `tests/no-pack-build.test.ts` and `tests/e2e.test.ts` run the core on a
-  copy of the tree without any pack. A pack must not be needed for the core
+- `tests/no-pack-build.test.ts` runs the core on a copy of the tree with the
+  packs folder emptied, and `tests/e2e.test.ts` on a clone with no pack
+  enabled. A pack — the demo pack included — must not be needed for the core
   to typecheck, build, start or complete a feature.
 
-The core's own tests of the pack mechanism use the example pack:
-`tests/example-pack.test.ts` installs it into a temporary copy of the tree
-and runs the typecheck, the client build and the pack parts of
-`tests/modules.test.ts`, `tests/config.test.ts`, `tests/agents-lint.test.ts`
-there.
+The core's own tests of the pack mechanism use the demo pack, where it is:
+`tests/example-pack.test.ts` takes a clone of the tree as it is — the demo
+pack found in its packs folder, not enabled — and runs the typecheck, the
+client build, the pack parts of `tests/modules.test.ts`,
+`tests/config.test.ts`, `tests/agents-lint.test.ts` (which enable it) and the
+pack's own test there. `tests/pack-new.test.ts` covers `pack new` (the copy
+compiles, its tests pass, its names are consistent, bad and existing names
+are refused) and what git tracks and ignores under `packs/`.
 
 ## Checklist
 
-1. `packs/<name>/` — a real directory — with `pack.ts` (and `pack.json`).
+1. `packs/<name>/` — a real directory — with `pack.ts` (and `pack.json`);
+   `npx tsx engine/cli.ts pack list` shows it.
 2. `npx tsx engine/cli.ts render` reports no problems with the pack enabled.
 3. `npm test` passes, with the pack and (by the tests above) without it.
 4. Nothing of the pack is named outside `packs/<name>/`, and `git status` of
-   the checkout is clean.
+   the checkout is clean (or shows the one `!/packs/<name>/` line you added to
+   track it here).

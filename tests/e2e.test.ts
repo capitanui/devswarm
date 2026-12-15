@@ -3,7 +3,8 @@
  *
  * Nothing of the checkout's own data is used. The test makes:
  *
- *   - a fresh clone of the committed tree WITHOUT any pack (tests/clone.ts),
+ *   - a fresh clone of the committed tree (tests/clone.ts): its packs folder
+ *     holds the demo pack, found by itself and enabled nowhere,
  *     and starts the real server from it on a free loopback port, with an
  *     empty data directory: no `.swarm/`, no config;
  *   - a toy project: a git repository with a bare remote;
@@ -46,7 +47,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { freshClone, packDirs } from "./clone.ts";
+import { EXAMPLE_PACK, freshClone, packDirs, packFilesBesidesDemo } from "./clone.ts";
 import { dataDir } from "./data-dir.ts";
 import { startCodeHost, startTracker } from "./fixtures/e2e-services.mjs";
 
@@ -112,13 +113,13 @@ const TRACKER_TOKEN = "tracker-token-8f1c2e7a90";
 const CODEHOST_TOKEN = "codehost-token-51b7d3c644";
 const ME = "ada@example.test";
 
-// --- a fresh clone without packs ---
+// --- a fresh clone: the demo pack is in its packs folder, and nothing enables it ---
 const packs = packDirs(REPO);
 // (The registry of installed packs is written here because the test starts the server directly, not through the start script.)
 const cloned = freshClone(REPO, app, { registry: true });
 ok(cloned.length > 200 && cloned.includes("engine/cli.ts") && cloned.includes("agents/feature-analyst.md"), `the clone has the committed tree (${cloned.length} files)`);
-same(packDirs(app), [], "the clone has no pack");
-ok(!cloned.some((f) => f.startsWith("packs/") && f !== "packs/README.md"), "… nothing under packs/ is part of the tree but its README");
+same(packDirs(app), [EXAMPLE_PACK], "the clone has the demo pack and no other");
+same(packFilesBesidesDemo(cloned), ["packs/README.md"], "… nothing else under packs/ is part of the tree but its README");
 ok(!cloned.some((f) => f.startsWith(".swarm/") || f.startsWith(".claude/agents/") || f.includes("node_modules/")), "nothing of an installation's data or build output is in the clone");
 ok(!fs.existsSync(path.join(data, ".swarm")), "the data directory is blank: no config, no state");
 
@@ -268,6 +269,11 @@ try {
   const fresh = await call("GET", "/api/config");
   same([fresh.meta.exists, fresh.packs, fresh.connectors, fresh.projects], [false, [], {}, []], "no config file, no pack, no connector, no project");
   same(Object.values(fresh.modules as Record<string, { enabled: boolean }>).some((m) => m.enabled), false, "every optional module is off");
+  // The demo pack is in the packs folder, so it is found and offered — and that is all: nothing of it runs.
+  const found = await call("GET", "/api/modules");
+  same(found.packs.map((p: any) => [p.name, p.enabled]), [[EXAMPLE_PACK, false]], "the demo pack is found by itself and listed, not enabled");
+  same(found.modules.filter((m: any) => m.pack).map((m: any) => [m.pack, m.enabled, m.configured, m.routes]), [[EXAMPLE_PACK, false, false, []]], "… its module is off and has no route");
+  same([(await fetch(`${base}/api/greeting`, { headers: { authorization: `Bearer ${token}` } })).status, fs.readdirSync(path.join(app, ".claude", "agents")).filter((f) => /greet/.test(f))], [404, []], "… its address answers 404 and none of its agents is rendered");
   same([fresh.lifecycle.template, fresh.lifecycle.stages.map((st: any) => st.id)], ["standard", ["discovered", "analyzing", "awaiting_answers", "awaiting_approval", "implementing", "review", "in_review"]], "a new installation starts on the standard lifecycle");
   // What the client shows about agents comes from here: it names none itself.
   const analystInfo = fresh.agents?.[fresh.stageAgents.analyzing];
@@ -920,4 +926,4 @@ await tracker.close();
 await codehost.close();
 fs.rmSync(tmp, { recursive: true, force: true });
 finished = true;
-console.log(`e2e: ok — ${checks} checks; a clone without packs, a blank config set up through the API, one issue from discovery to done on each of the full, minimal and standard templates and on a lifecycle with a stage and an agent of its own, in ${ticks} ticks, ${tracker.writes.length} tracker write-backs, both harnesses used`);
+console.log(`e2e: ok — ${checks} checks; a clone with the demo pack found and not enabled, a blank config set up through the API, one issue from discovery to done on each of the full, minimal and standard templates and on a lifecycle with a stage and an agent of its own, in ${ticks} ticks, ${tracker.writes.length} tracker write-backs, both harnesses used`);

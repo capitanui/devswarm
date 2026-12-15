@@ -198,8 +198,10 @@
  *       value, e.g. `config tracker` or `config server.port`.
  *   config-check
  *       Validate the config files; print warnings; exit 1 with the problems when invalid.
- *   pack list | pack add <git URL | local folder> [--name <name>] [--no-typecheck] | pack remove <name> [--force]
- *       The packs installed under packs/ (engine/pack-cli.ts, docs/PACKS.md "Installing a pack"). `add`
+ *   pack list | pack new <name> | pack add <git URL | local folder> [--name <name>] [--no-typecheck] | pack remove <name> [--force]
+ *       The packs under packs/ (engine/pack-cli.ts, docs/PACKS.md). Every directory there with a pack.ts
+ *       is found by itself; `list` says for each whether it is enabled, where it came from and what it
+ *       brings. `new` starts a pack from a copy of the demo pack, under names derived from <name>. `add`
  *       copies a folder or clones a repository there, rewrites the registry, compiles the pack against
  *       the core and prints what it brings; it enables nothing. `remove` deletes one; refused while the
  *       config lists the pack, unless --force.

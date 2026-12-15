@@ -1,11 +1,12 @@
 /**
- * The core builds and passes its tests with no pack installed.
+ * The core builds and passes its tests with the packs folder emptied.
  *
- * A clone has no pack: `packs/` is ignored apart from its README, and the
- * list of installed packs (packs/index.ts) is generated. Whatever this
- * checkout has installed, a copy of it is made WITHOUT packs/<name>/ (the
- * working tree is not touched), its pack registry is written (empty), and in
- * the copy:
+ * A clone has one pack, the demo pack (packs/hello-world), found by itself
+ * and enabled nowhere; any other packs/<name>/ is ignored by git, and the
+ * list of the packs found (packs/index.ts) is generated. The core must not
+ * need the demo pack, or any pack: whatever this checkout has under packs/, a
+ * copy of it is made WITHOUT any packs/<name>/ (the working tree is not
+ * touched), its pack registry is written (empty), and in the copy:
  *
  *   1. `tsc --noEmit` (engine, slack, scripts) and `tsc --noEmit -p ui/server`;
  *   2. the client build (`tsc -b && vite build`), which then holds no chunk of
@@ -15,7 +16,9 @@
  *
  * Also checked here, on the real checkout: packs/index.ts is what the
  * generator writes, it is the only file of the core that imports from
- * packs/, and nothing under packs/ is tracked but the README.
+ * packs/, and what git tracks and ignores under packs/: the README and the
+ * demo pack are tracked; the registry and a pack dropped into packs/<name>/
+ * are ignored, so installing one leaves `git status` clean.
  *
  * SWARM_NO_PACK_CHECK=skip skips the copy (it is set for the copy's own test
  * run, which would otherwise recurse). Run: npm test.
@@ -29,7 +32,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { installedModules } from "../engine/modules.ts";
+import { shippedPackNames } from "../engine/pack-install.ts";
 import { installedPackNames, linkedPackNames, registrySource } from "../scripts/gen-pack-registry.ts";
+import { EXAMPLE_PACK, packFilesBesidesDemo } from "./clone.ts";
 
 const REPO = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 let checks = 0;
@@ -40,12 +45,20 @@ function ok(cond: unknown, what: string): void {
 
 // --- the registry is generated, and is the only way into packs/ -------------------
 ok(fs.readFileSync(path.join(REPO, "packs", "index.ts"), "utf8") === registrySource(installedPackNames()), "packs/index.ts is what scripts/gen-pack-registry.ts writes for the installed packs");
-// … and it, like every pack, is this checkout's own: a clone gets the README only.
+// … and it is this checkout's own, like every pack someone puts here: a clone gets the README and the demo pack.
 if (fs.existsSync(path.join(REPO, ".git"))) {
   const git = (args: string[]) => spawnSync("git", ["-C", REPO, ...args], { encoding: "utf8" });
+  // What is tracked, or would be by `git add -A` (the change this runs on may not be committed yet).
+  const tracked = git(["ls-files", "-co", "--exclude-standard", "--", "packs"]).stdout.trim().split("\n").filter((f) => fs.existsSync(path.join(REPO, f)));
   checks++;
-  assert.deepStrictEqual(git(["ls-files", "--", "packs"]).stdout.trim().split("\n"), ["packs/README.md"], "nothing under packs/ is tracked but its README");
-  ok(git(["check-ignore", "-q", "packs/index.ts"]).status === 0 && git(["check-ignore", "-q", "packs/some-pack/pack.ts"]).status === 0, "the pack registry and every pack directory are ignored");
+  assert.deepStrictEqual(packFilesBesidesDemo(tracked), ["packs/README.md"], "nothing under packs/ is tracked but its README and the demo pack");
+  ok(["pack.ts", "pack.json", "README.md", "tests/greeting.test.ts"].every((f) => tracked.includes(`packs/${EXAMPLE_PACK}/${f}`)), "the demo pack is tracked: it ships with the swarm");
+  const ignored = (f: string): boolean => git(["check-ignore", "-q", f]).status === 0;
+  ok(ignored("packs/index.ts") && ignored("packs/some-pack/pack.ts") && ignored("packs/some-pack/engine/x.ts") && ignored("packs/some-pack"), "the pack registry and a pack put into packs/<name>/ are ignored");
+  ok(!ignored(`packs/${EXAMPLE_PACK}/pack.ts`) && !ignored(`packs/${EXAMPLE_PACK}/client/new-file.tsx`) && !ignored("packs/README.md") && ignored(`packs/${EXAMPLE_PACK}/node_modules/x/index.js`), "the demo pack and the README are not — a new file of the demo pack is tracked like the rest of it");
+  const rule = fs.readFileSync(path.join(REPO, ".gitignore"), "utf8").split("\n").filter((l) => /^!?\/packs\//.test(l));
+  checks++;
+  assert.deepStrictEqual([rule, shippedPackNames(REPO)], [["/packs/*", "!/packs/README.md", `!/packs/${EXAMPLE_PACK}/`], [EXAMPLE_PACK]], "the rule: everything under packs/ is ignored, then one line lists each tracked pack back in");
 }
 // The generator lists real directories only: a linked pack cannot work (its code imports the core by relative path).
 {
@@ -103,7 +116,7 @@ const packNames = fs
   .filter((e) => e.isDirectory())
   .map((e) => e.name);
 
-const TOP = ["agents", "commands", "docs", "engine", "examples", "packs", "scripts", "slack", "tests", "ui", "package.json", "tsconfig.json"];
+const TOP = ["agents", "commands", "docs", "engine", "packs", "scripts", "slack", "tests", "ui", "package.json", "tsconfig.json"];
 for (const name of TOP) {
   fs.cpSync(path.join(REPO, name), path.join(copy, name), {
     recursive: true,
@@ -120,10 +133,16 @@ for (const name of TOP) {
 fs.mkdirSync(path.join(copy, ".claude"), { recursive: true });
 fs.copyFileSync(path.join(REPO, ".claude", "settings.json"), path.join(copy, ".claude", "settings.json"));
 for (const dir of ["", "ui/server", "ui/client"]) fs.symlinkSync(path.join(REPO, dir, "node_modules"), path.join(copy, dir, "node_modules"), "dir");
+ok(packNames.includes(EXAMPLE_PACK), "this checkout has the demo pack, so the copy is made without it");
 for (const name of packNames) ok(!fs.existsSync(path.join(copy, "packs", name)), `the copy has no packs/${name}`);
+checks++;
+assert.deepStrictEqual(fs.readdirSync(path.join(copy, "packs")).filter((n) => n !== "index.ts"), ["README.md"], "the copy's packs folder is empty but for its README");
 for (const name of packNames) ok(fs.existsSync(path.join(REPO, "packs", name)), `… and the working tree still has packs/${name}`);
 
-const env: NodeJS.ProcessEnv = { ...withoutDataDir(process.env), SWARM_NO_PACK_CHECK: "skip", SWARM_EXAMPLE_PACK_CHECK: "skip" };
+// The tests of installing a pack need one to install: a copy of the demo pack, kept OUTSIDE the copy of the tree.
+const demoSource = path.join(tmp, "demo-pack-source", EXAMPLE_PACK);
+fs.cpSync(path.join(REPO, "packs", EXAMPLE_PACK), demoSource, { recursive: true, filter: (src) => path.basename(src) !== "node_modules" });
+const env: NodeJS.ProcessEnv = { ...withoutDataDir(process.env), SWARM_NO_PACK_CHECK: "skip", SWARM_EXAMPLE_PACK_CHECK: "skip", SWARM_DEMO_PACK_SOURCE: demoSource };
 function run(what: string, cmd: string, args: string[], cwd = copy): string {
   const r = spawnSync(cmd, args, { cwd, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
@@ -176,7 +195,9 @@ checks++;
 assert.deepStrictEqual(skipped, [], "no core test is skipped without the pack");
 const ran = (name: string): number => Number(new RegExp(`^${name}: ok — (\\d+) checks`, "m").exec(tests)?.[1] ?? 0);
 ok(ran("connectors") > 350, `the connector registry tests ran without a pack (${ran("connectors")} checks)`);
-ok(/^modules: ok — \d+ checks \(the example pack is not installed/m.test(tests) && /^neutral-lint: ok/m.test(tests), "… and so did the module and lint tests");
+ok(/^modules: ok — \d+ checks \(the demo pack is not in this copy/m.test(tests) && /^neutral-lint: ok — .*; 0 pack module\(s\) checked for by name/m.test(tests), "… and so did the module and lint tests, on the core alone");
+ok(/^pack-install: ok — \d+ checks$/m.test(tests), "… the tests of installing a pack ran whole, from an empty packs folder");
+ok(/^example-pack: ok — \d+ checks \(the demo pack is not in this copy/m.test(tests) && /^pack-new: ok — \d+ checks \(the demo pack is not in this copy/m.test(tests), "… and the tests of the demo pack say that it is not there, and pass");
 
 fs.rmSync(tmp, { recursive: true, force: true });
-console.log(`no-pack-build: ok — ${checks} checks; typecheck, client build and core tests pass in a copy with no pack${packNames.length ? ` (this checkout has ${packNames.map((n) => `packs/${n}`).join(", ")})` : ""}; none skipped there (connectors ${ran("connectors")} checks)`);
+console.log(`no-pack-build: ok — ${checks} checks; typecheck, client build and core tests pass in a copy with the packs folder emptied${packNames.length ? ` (this checkout has ${packNames.map((n) => `packs/${n}`).join(", ")})` : ""}; none skipped there (connectors ${ran("connectors")} checks)`);

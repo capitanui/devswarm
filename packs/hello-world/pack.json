@@ -1,0 +1,4 @@
+{
+  "description": "Hello world: the demo pack. One module with a config block, an agent, a server route and a tab — the pack `pack new` copies.",
+  "template": true
+}

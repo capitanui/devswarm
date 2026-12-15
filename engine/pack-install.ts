@@ -17,6 +17,13 @@
  *                            return what the compiler says about its files.
  *   removePack(name)         delete packs/<name> and rewrite the registry;
  *                            refused while the config lists the pack.
+ *   listInstalled()          the packs found under packs/, each with where
+ *                            it came from: shipped with the swarm (tracked
+ *                            by this repository) or installed on this
+ *                            machine.
+ *
+ * (Starting a pack of your own from a copy of the demo pack is
+ * engine/pack-new.ts.)
  *
  * A pack is code: once installed and enabled it runs inside the swarm server,
  * with everything that process can reach. Nothing here decides whether a
@@ -46,7 +53,7 @@ export const CHECKOUT = path.dirname(path.dirname(fileURLToPath(import.meta.url)
 export const PACK_NAME = /^[a-z0-9][a-z0-9-]*$/;
 const NAME_MAX = 64;
 /** Never copied from a local folder: its history, its dependencies, editor litter. */
-const NOT_COPIED = new Set([".git", "node_modules", ".DS_Store"]);
+export const NOT_COPIED = new Set([".git", "node_modules", ".DS_Store"]);
 
 export const validPackName = (name: unknown): name is string => typeof name === "string" && name.length <= NAME_MAX && PACK_NAME.test(name);
 
@@ -89,6 +96,8 @@ export interface PackContents {
   environmentProviders: string[];
   /** How many code files it has, by where they run. */
   code: { engine: number; server: number; client: number; tests: number };
+  /** pack.json says `"template": true`: the pack `pack new` copies (engine/pack-new.ts). */
+  template?: true;
 }
 
 /**
@@ -295,6 +304,7 @@ export function describePack(dir: string): { contents: PackContents; problems: s
       else {
         contents.description = text(manifest.description);
         if (isObject(manifest.agents)) contents.agentExtras = Object.keys(manifest.agents).sort();
+        if (manifest.template === true) contents.template = true;
       }
     } catch (err) {
       problems.push(`pack.json is not valid JSON (${(err as Error).message})`);
@@ -680,8 +690,53 @@ export async function typecheckPack(name: string, checkout: string = CHECKOUT): 
   return out;
 }
 
-/** The packs of the checkout's packs/ directory: name, whether it is a real pack directory, whether it is a git clone. */
-export function listInstalled(checkout: string = CHECKOUT): Array<{ name: string; linked: boolean; git: boolean; description: string; modules: string[] }> {
+/**
+ * The packs this repository itself tracks: the ones that ship with the swarm.
+ * packs/ is ignored by git except for what the checkout's .gitignore lists
+ * back in, one `!/packs/<name>/` line per pack — that list is read here, so
+ * the answer is the same in a clone, in a copy without history and in a
+ * download. Every other pack under packs/ was put there on this machine (and
+ * in a copy of the tree made without its .gitignore, none is known to ship).
+ */
+export function shippedPackNames(checkout: string = CHECKOUT): string[] {
+  let text: string;
+  try {
+    text = fs.readFileSync(path.join(checkout, ".gitignore"), "utf8");
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  for (const line of text.split("\n")) {
+    const m = /^!\/packs\/([a-z0-9][a-z0-9-]*)\/\s*$/.exec(line);
+    if (m) out.push(m[1]);
+  }
+  return out.sort();
+}
+
+/** Where a pack came from, in plain words. */
+export const SHIPPED = "shipped with the swarm";
+export const INSTALLED_HERE = "installed on this machine";
+export const packOrigin = (p: { shipped: boolean }): string => (p.shipped ? SHIPPED : INSTALLED_HERE);
+
+export interface InstalledPack {
+  name: string;
+  /** A symbolic link: not loaded. */
+  linked: boolean;
+  /** A git clone of its own (it has a .git): updated by the person, with git. */
+  git: boolean;
+  /** Tracked by this repository (`shippedPackNames`); false = someone installed, cloned or wrote it here. */
+  shipped: boolean;
+  /** `packOrigin`: "shipped with the swarm" or "installed on this machine". */
+  origin: string;
+  description: string;
+  modules: string[];
+  agents: string[];
+  /** The pack `pack new` starts a new pack from. */
+  template: boolean;
+}
+
+/** The packs of the checkout's packs/ directory — every directory there with a pack.ts, found by itself — and what is known of each without loading it. */
+export function listInstalled(checkout: string = CHECKOUT): InstalledPack[] {
   const packs = path.join(checkout, "packs");
   let entries: fs.Dirent[];
   try {
@@ -689,12 +744,14 @@ export function listInstalled(checkout: string = CHECKOUT): Array<{ name: string
   } catch {
     return [];
   }
+  const shippedNames = shippedPackNames(checkout);
   return entries
     .filter((e) => (e.isDirectory() || e.isSymbolicLink()) && PACK_NAME.test(e.name) && fs.existsSync(path.join(packs, e.name, "pack.ts")))
     .map((e) => {
       const dir = path.join(packs, e.name);
       const { contents } = describePack(dir);
-      return { name: e.name, linked: e.isSymbolicLink(), git: fs.existsSync(path.join(dir, ".git")), description: contents.description, modules: contents.modules.map((m) => m.id) };
+      const shipped = !e.isSymbolicLink() && shippedNames.includes(e.name);
+      return { name: e.name, linked: e.isSymbolicLink(), git: fs.existsSync(path.join(dir, ".git")), shipped, origin: packOrigin({ shipped }), description: contents.description, modules: contents.modules.map((m) => m.id), agents: contents.agents, template: contents.template === true };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -732,12 +789,14 @@ export interface RemoveResult {
   problems: string[];
   /** It was still listed in the config (removed with force). */
   wasEnabled: boolean;
+  /** It ships with the swarm: this repository tracks it, so git now shows its files as deleted. */
+  wasShipped: boolean;
 }
 
 /** Delete packs/<name> and rewrite the registry. Refused while the config lists the pack, unless forced. */
 export function removePack(name: string, opts: { checkout?: string; dataRoot?: string; force?: boolean } = {}): RemoveResult {
   const checkout = opts.checkout ?? CHECKOUT;
-  const result: RemoveResult = { ok: false, name, problems: [], wasEnabled: false };
+  const result: RemoveResult = { ok: false, name, problems: [], wasEnabled: false, wasShipped: false };
   if (!validPackName(name)) {
     result.problems.push(`'${name}' is not a pack name`);
     return result;
@@ -749,6 +808,7 @@ export function removePack(name: string, opts: { checkout?: string; dataRoot?: s
     return result;
   }
   result.wasEnabled = packEnabledInConfig(name, opts.dataRoot ?? dataRootOf());
+  result.wasShipped = !st.isSymbolicLink() && shippedPackNames(checkout).includes(name);
   if (result.wasEnabled && !opts.force) {
     result.problems.push(`the pack '${name}' is listed in "packs" of the config: take it out first (Settings → Modules → Packs), or remove it with --force`);
     return result;

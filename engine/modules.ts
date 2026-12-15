@@ -23,7 +23,7 @@
  * Core modules are listed here. A pack (packs/<name>/pack.ts) brings more;
  * the installed packs are listed in ONE generated file, packs/index.ts
  * (scripts/gen-pack-registry.ts), which is the only place the core imports
- * from packs/. A checkout without any pack has an empty list there.
+ * from packs/. A checkout whose packs folder is empty has an empty list there.
  *
  * A module is on when its flag is set, it is installed, and (for a pack's
  * module) its pack is listed in config `packs`. A module that is off

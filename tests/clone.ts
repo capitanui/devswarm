@@ -17,28 +17,36 @@
  * `node_modules` directories are links to this checkout's — the one thing a
  * real clone gets from `npm install` instead.
  *
- * Packs are not part of the tree (`packs/` is ignored apart from its README),
- * so a clone has none — whatever this checkout has installed. `freshClone`
- * can install some into the clone, the documented way: a copy of the pack's
- * directory under `packs/<name>/`. The registry of the clone (packs/index.ts)
- * is not written here: whatever needs it writes it, as in a real clone.
+ * Of `packs/` the tree has the README and the demo pack that ships with the
+ * swarm (`packs/hello-world/`, listed back in by .gitignore); every other
+ * pack is ignored, so a clone has the demo pack and no other — whatever this
+ * checkout has installed. `freshClone` can install more into the clone, the
+ * documented way: a copy of the pack's directory under `packs/<name>/`; and
+ * it can leave the shipped packs out (`noPacks`), for a test that starts from
+ * an empty packs folder. The registry of the clone (packs/index.ts) is not
+ * written here: whatever needs it writes it, as in a real clone.
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
+import { shippedPackNames } from "../engine/pack-install.ts";
+
 /** What the repository's .gitignore leaves out, for a tree without git history. */
 const IGNORED_DIRS = new Set(["node_modules", "dist", ".vite", ".git", ".swarm", "logs"]);
 const IGNORED_PATHS = new Set([".claude/agents", ".claude/commands", "slack/.env"]);
-/** Under packs/ only the README is part of the tree. */
-const ignoredPack = (rel: string): boolean => /^packs\//.test(rel) && rel !== "packs/README.md";
+/** Under packs/ the README and the packs .gitignore lists back in (`!/packs/<name>/`) are part of the tree, and nothing else. */
+const ignoredPack = (repo: string, rel: string): boolean => {
+  const m = /^packs\/([^/]+)/.exec(rel);
+  return !!m && rel !== "packs/README.md" && !shippedPackNames(repo).includes(m[1]);
+};
 const ignoredFile = (name: string): boolean => name === ".DS_Store" || name.endsWith(".tsbuildinfo") || name.endsWith(".local");
 
 function walk(repo: string, dir = ""): string[] {
   const out: string[] = [];
   for (const e of fs.readdirSync(path.join(repo, dir), { withFileTypes: true })) {
     const rel = dir ? `${dir}/${e.name}` : e.name;
-    if (IGNORED_PATHS.has(rel) || ignoredPack(rel)) continue;
+    if (IGNORED_PATHS.has(rel) || ignoredPack(repo, rel)) continue;
     if (e.isDirectory()) {
       if (!IGNORED_DIRS.has(e.name)) out.push(...walk(repo, rel));
     } else if (e.isFile() && !ignoredFile(e.name)) out.push(rel);
@@ -68,13 +76,27 @@ export function packDirs(repo: string): string[] {
   return fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name) : [];
 }
 
-/** The example pack this repository ships (examples/packs/<name>/): the tests that need a pack install it into a clone. */
+/** The demo pack this repository ships (packs/<name>/): part of every clone, found there by itself, enabled nowhere. */
 export const EXAMPLE_PACK = "hello-world";
-export const examplePackDir = (repo: string): string => path.join(repo, "examples", "packs", EXAMPLE_PACK);
+export const examplePackDir = (repo: string): string => path.join(repo, "packs", EXAMPLE_PACK);
+/**
+ * A copy of the demo pack to install from, for a test that needs a pack as a source (`pack add <folder>`): the one
+ * in the packs folder — or, in a copy of the tree made without packs (tests/no-pack-build.test.ts), the copy that
+ * test keeps outside the tree and names in SWARM_DEMO_PACK_SOURCE.
+ */
+export const demoPackSource = (repo: string): string => (demoPackHere(repo) ? examplePackDir(repo) : process.env.SWARM_DEMO_PACK_SOURCE?.trim() || examplePackDir(repo));
+/** Whether the demo pack is in the packs folder of `repo` (it is in every clone; a copy made without packs has none). */
+export const demoPackHere = (repo: string): boolean => fs.existsSync(path.join(examplePackDir(repo), "pack.ts"));
+/** … and is the only pack there, as in a clone: no other pack was installed beside it. */
+export const onlyDemoPack = (repo: string): boolean => demoPackHere(repo) && packDirs(repo).filter((n) => fs.existsSync(path.join(repo, "packs", n, "pack.ts"))).join() === EXAMPLE_PACK;
+/** The files of the tree under packs/ that are not the demo pack's: the README, and nothing else. */
+export const packFilesBesidesDemo = (files: string[]): string[] => files.filter((f) => f.startsWith("packs/") && !f.startsWith(`packs/${EXAMPLE_PACK}/`));
 
 export interface CloneOptions {
   /** Packs to install into the clone: name → the directory to copy to `packs/<name>/`. */
   packs?: Record<string, string>;
+  /** Leave out the packs the tree ships (the demo pack): the clone's packs folder then holds the README only. */
+  noPacks?: boolean;
   /** Write the clone's pack registry (packs/index.ts) right away, for a caller that loads the engine without going through a script that does. */
   registry?: boolean;
 }
@@ -85,7 +107,7 @@ export interface CloneOptions {
  */
 export function freshClone(repo: string, dest: string, opts: CloneOptions = {}): string[] {
   if (fs.existsSync(dest)) throw new Error(`${dest} already exists`);
-  const files = treeFiles(repo);
+  const files = treeFiles(repo).filter((f) => !opts.noPacks || !f.startsWith("packs/") || f === "packs/README.md");
   for (const f of files) {
     const to = path.join(dest, f);
     fs.mkdirSync(path.dirname(to), { recursive: true });

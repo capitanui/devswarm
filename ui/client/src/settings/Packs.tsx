@@ -4,13 +4,23 @@ import { Dialog, Field, Group, Notices, Text, type Toast } from "./bits";
 
 /**
  * Settings → Modules → Install pack: the packs under packs/ of this
- * checkout, a form that installs one from a source the person types (a git
- * URL or a folder on this machine), and a button that removes one.
+ * checkout — every folder there with a pack.ts, found by itself: the demo
+ * pack that ships with the swarm and whatever was installed on this machine
+ * — a form that installs one from a source the person types (a git URL or a
+ * folder on this machine), and a button that removes one.
  *
  * Installing takes two steps: the source is fetched into a temporary
  * directory and what it brings is shown, then the person confirms. There is
  * no list of packs to choose from and nothing updates by itself.
  */
+
+/** What a pack brings, in one short line: its modules and its agents. Shown for every pack that is found, before it is enabled. */
+export function packBrings(p: { modules: string[]; moduleTitles?: string[]; agents?: string[] }): string {
+  const modules = p.modules.map((id, i) => (p.moduleTitles?.[i] && p.moduleTitles[i] !== id ? `${p.moduleTitles[i]} (${id})` : id));
+  const agents = p.agents ?? [];
+  const parts = [modules.length ? `${modules.length === 1 ? "the module" : "the modules"} ${modules.join(", ")}` : "", agents.length ? `${agents.length === 1 ? "the agent" : "the agents"} ${agents.join(", ")}` : ""].filter(Boolean);
+  return parts.length ? `Brings ${parts.join("; ")}.` : "Brings no module and no agent of its own.";
+}
 
 /** What a pack brings, as a list of facts. */
 function Brings({ contents }: { contents: PackContents }) {
@@ -136,7 +146,7 @@ export function PacksGroup({ onToast, loaded, onChanged }: { onToast: Toast; /**
   };
 
   return (
-    <Group title="Install pack" hint="A pack is installed from a source you type: a git repository (it is cloned, and you update it with git) or a folder on this machine (it is copied). There is no list to pick from, and nothing is updated by itself.">
+    <Group title="Install pack" hint="The packs folder of this checkout: every pack in it is found by itself, and listed here with where it came from. A further pack is installed from a source you type: a git repository (it is cloned, and you update it with git) or a folder on this machine (it is copied). There is no list to pick from, and nothing is updated by itself.">
       <div className="banner banner-warn st-notice" role="note">
         <strong>{trust}</strong>
       </div>
@@ -148,21 +158,22 @@ export function PacksGroup({ onToast, loaded, onChanged }: { onToast: Toast; /**
               <li key={p.name} className="st-pack">
                 <div className="st-pack-head">
                   <strong>{p.name}</strong>
-                  {p.linked ? <span className="vchip vchip-warn st-pill">a symbolic link — not loaded</span> : !isLoaded ? <span className="vchip vchip-warn st-pill">restart the swarm to load it</span> : <span className="pill pill-label st-pill">{p.enabled ? "enabled" : "installed, not enabled"}</span>}
+                  {p.linked ? <span className="vchip vchip-warn st-pill">a symbolic link — not loaded</span> : !isLoaded ? <span className="vchip vchip-warn st-pill">restart the swarm to load it</span> : <span className="pill pill-label st-pill">{p.enabled ? "enabled" : "available, not enabled"}</span>}
+                  <span className="pill pill-label st-pill">{p.origin}</span>
                   {p.git && <span className="pill pill-label st-pill">a git clone</span>}
-                  <button type="button" className="btn btn-ghost btn-sm st-pack-remove" disabled={busy !== "" || p.enabled} title={p.enabled ? "Disable it under Packs and save first" : `Delete packs/${p.name}`} onClick={() => setRemoving(p)}>
+                  <button type="button" className="btn btn-ghost btn-sm st-pack-remove" disabled={busy !== "" || p.enabled} title={p.enabled ? "Disable it under Packs and save first" : p.shipped ? `Delete packs/${p.name} — it ships with the swarm, so git will show it as deleted` : `Delete packs/${p.name}`} onClick={() => setRemoving(p)}>
                     Remove
                   </button>
                 </div>
                 <div className="st-hint">
-                  {p.description || "No description."} {p.modules.length > 0 && <>Modules: {p.modules.join(", ")}.</>} {p.enabled && "It is enabled: take it out of Packs and save before removing it."}
+                  {p.description || "No description."} {packBrings({ modules: p.modules, moduleTitles: p.contents.modules.map((m) => m.title), agents: p.agents })} {p.enabled && "It is enabled: take it out of Packs and save before removing it."}
                 </div>
               </li>
             );
           })}
         </ul>
       )}
-      {packs && packs.length === 0 && <p className="faint">No pack is installed in this checkout.</p>}
+      {packs && packs.length === 0 && <p className="faint">The packs folder of this checkout holds no pack.</p>}
       <form
         className="st-pack-form"
         onSubmit={(e) => {
@@ -267,6 +278,7 @@ export function PacksGroup({ onToast, loaded, onChanged }: { onToast: Toast; /**
         >
           <p className="modal-sub">
             This deletes <code>packs/{removing.name}</code> from this checkout{removing.git ? ", with the git history of the clone" : ""}. The settings its modules had stay in the config. What it brought is loaded until the swarm is restarted.
+            {removing.shipped && " This pack ships with the swarm: git will show its files as deleted, and a pack that is not enabled does nothing anyway."}
           </p>
         </Dialog>
       )}

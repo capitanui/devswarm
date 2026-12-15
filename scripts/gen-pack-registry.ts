@@ -1,14 +1,16 @@
 /**
- * Writes packs/index.ts: the list of the packs installed in this checkout
- * (every packs/<name>/ that has a pack.ts). That file is the only place the
- * core imports from packs/; with no pack installed the list is empty and the
- * core builds and runs on its own.
+ * Writes packs/index.ts: the list of the packs found in this checkout —
+ * every packs/<name>/ that has a pack.ts: the demo pack that ships with the
+ * swarm and whatever was installed, cloned or created there. That file is the
+ * only place the core imports from packs/; with the folder empty the list is
+ * empty and the core builds and runs on its own.
  *
  *   npx tsx scripts/gen-pack-registry.ts            write packs/index.ts
  *   npx tsx scripts/gen-pack-registry.ts --quiet    the same, saying nothing unless it wrote the file
  *   npx tsx scripts/gen-pack-registry.ts --check    exit 1 when it is out of date
  *
- * packs/index.ts is not committed (packs/ is ignored apart from its README):
+ * packs/index.ts is not committed (git ignores it, like every folder under
+ * packs/ but the demo pack's):
  * it describes one checkout. It is written wherever it is needed — after
  * `npm install`, and before the typecheck, the tests, the client build and
  * the start — so nobody runs this by hand; it is cheap, and it leaves the

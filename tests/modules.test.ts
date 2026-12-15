@@ -28,10 +28,12 @@
  *   4. A clone is a fresh install: no file of an installation's data
  *      directory is committed.
  *
- * A clone has no pack: there parts 1–3b and 3d run on the core alone. The
- * pack parts use the example pack (examples/packs/) and run where it is
- * installed: tests/example-pack.test.ts installs it into a copy of the tree
- * and runs this file there. Run: npm test.
+ * The pack parts use the demo pack (packs/hello-world), which every clone
+ * has. In a copy made without it (tests/no-pack-build.test.ts) parts 1–3b
+ * and 3d run on the core alone; so they do in a checkout where another pack
+ * was installed beside the demo (the pack parts count on the demo being the
+ * only one, as in a clone — tests/example-pack.test.ts runs this file in one).
+ * Run: npm test.
  */
 import assert from "node:assert/strict";
 import { dataDir } from "./data-dir.ts";
@@ -46,12 +48,12 @@ import { findAgent, loadSources, renderAgent } from "../engine/agents.ts";
 import { DEFAULT_CONFIG, MODULES, moduleEnabled, validateConfig, type SwarmConfig } from "../engine/config.ts";
 import { CORE_MODULES, enabledModules, heldBack, installedModules, installedPacks, moduleFragmentDirs, moduleOfAgent, moduleOfConfigPath, moduleOfIntent, moduleOfSchedule, moduleProblems, moduleProcesses, moduleRunMetadata, moduleUi } from "../engine/modules.ts";
 import { loadServerModules } from "../ui/server/modules.ts";
-import { EXAMPLE_PACK } from "./clone.ts";
+import { EXAMPLE_PACK, demoPackHere, onlyDemoPack } from "./clone.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.dirname(HERE);
 /** Whether the example pack is installed in this checkout (it is not in a clone). */
-const PACK = fs.existsSync(path.join(REPO, "packs", EXAMPLE_PACK, "pack.ts"));
+const PACK = onlyDemoPack(REPO);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "modules-test-"));
 
 let checks = 0;
@@ -146,7 +148,8 @@ const withModules = (on: string[], packs: string[] = []): SwarmConfig => ({
 
 if (PACK) {
   const ids = ["greeting"];
-  same(installedPacks().map((p) => [p.name, p.modules.map((m) => m.id)]), [[EXAMPLE_PACK, ids]], "the example pack brings its module");
+  same(installedPacks().map((p) => [p.name, p.modules.map((m) => m.id)]), [[EXAMPLE_PACK, ids]], "the demo pack is found in the packs folder, and brings its module");
+  same([DEFAULT_CONFIG.packs, moduleEnabled(DEFAULT_CONFIG, "greeting"), enabledModules(DEFAULT_CONFIG).length], [[], false, 0], "… found is not enabled: a fresh install lists no pack and has no module on");
   const all = withModules(MODULES as string[], [EXAMPLE_PACK]);
   const flagsOnly = withModules(MODULES as string[], []);
   same(enabledModules(all).map((m) => m.id), [...CORE_MODULES.map((m) => m.id), ...ids], "flag and pack: on");
@@ -282,7 +285,8 @@ for (const dir of ["engine", "agents", "commands", "packs", "scripts"]) fs.cpSyn
 // The server's Slack settings routes read slack/ (never a settings file someone left there).
 fs.cpSync(path.join(REPO, "slack"), path.join(copy, "slack"), { recursive: true, filter: (src) => path.basename(src) !== ".env" });
 fs.cpSync(path.join(REPO, "ui", "server"), path.join(copy, "ui", "server"), { recursive: true, filter: (src) => path.basename(src) !== "node_modules" });
-for (const f of ["package.json", "tsconfig.json"]) fs.cpSync(path.join(REPO, f), path.join(copy, f));
+// (.gitignore travels with a checkout: it says which packs under packs/ the repository itself tracks. A copy made without packs has none.)
+for (const f of ["package.json", "tsconfig.json", ".gitignore"]) if (fs.existsSync(path.join(REPO, f))) fs.cpSync(path.join(REPO, f), path.join(copy, f));
 fs.symlinkSync(path.join(REPO, "node_modules"), path.join(copy, "node_modules"), "dir");
 fs.symlinkSync(path.join(REPO, "ui", "server", "node_modules"), path.join(copy, "ui", "server", "node_modules"), "dir");
 const CLIENT_PAGE = "<!doctype html><html><head><title>client</title></head><body><div id=\"root\"></div></body></html>";
@@ -472,6 +476,12 @@ async function main(): Promise<void> {
     same([cfg.packs, cfg.connectors, cfg.meta.exists], [[], {}, false], "/api/config: no pack, no connector, no config file");
     const mods = (await s.get("/api/modules")).body;
     same(mods.modules.map((m: any) => [m.id, m.enabled]), MODULES.map((id) => [id, false]), "/api/modules lists the installed modules, all off");
+    if (PACK) {
+      same(mods.packs.map((p: any) => [p.name, p.enabled, p.modules]), [[EXAMPLE_PACK, false, ["greeting"]]], "the demo pack is found by itself and listed, not enabled");
+      const section = (await s.get("/api/settings/modules")).body;
+      same([section.value?.packs, section.meta?.packs], [[], [{ name: EXAMPLE_PACK, modules: ["greeting"], moduleTitles: ["Greeting"], agents: ["greeter", "greeting-reviewer"], description: section.meta?.packs?.[0]?.description, origin: "shipped with the swarm" }]], "Settings → Modules → Packs offers it unticked, with what it brings and where it came from");
+      ok(/demo pack/.test(section.meta.packs[0].description), "… and its description");
+    }
     ok(/optional module jobs: none/.test(s.output()), "no module job was armed");
     ok(!/\[(greeting|my-prs|reviews|pool)\]/.test(s.output()), "… and no module wrote a log line: none was loaded");
     const rendered = s.rendered();
@@ -742,7 +752,7 @@ async function main(): Promise<void> {
 main()
   .then(() => {
     fs.rmSync(tmp, { recursive: true, force: true });
-    console.log(`modules: ok — ${checks} checks${PACK ? "" : " (the example pack is not installed: core modules only)"}`);
+    console.log(`modules: ok — ${checks} checks${PACK ? "" : demoPackHere(REPO) ? " (other packs are installed beside the demo pack: core modules only here, the pack parts run in the clone of tests/example-pack.test.ts)" : " (the demo pack is not in this copy: core modules only)"}`);
     process.exit(0);
   })
   .catch((err) => {

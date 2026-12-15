@@ -14,9 +14,11 @@ host, the projects, the agent harness and the optional modules all come from
 `.swarm/config.json`. Every external service is reached by the agents through
 **MCP connectors** set up in Settings; the engine itself never makes a network
 call. What belongs to one company — its agents, prompt knowledge and optional
-modules — lives in **packs**: separate repositories installed into
-`packs/<name>/` and switched on in the config. This repository ships none; a
-small example to copy from is in [`examples/packs/hello-world`](examples/packs/hello-world).
+modules — lives in **packs**: one folder each under `packs/`, found there by
+itself and switched on in the config. One ships with this repository, the
+demo pack [`packs/hello-world`](packs/hello-world): it does nothing until you
+enable it, and it is what you copy to start a pack of your own
+(`npx tsx engine/cli.ts pack new <name>`).
 
 The swarm server drives the lifecycle itself: a deterministic **tick** asks
 the engine which agent each feature needs next and starts every specialist as
@@ -257,18 +259,36 @@ See [Harnesses](#harnesses) for what differs between them. The Codex adapter
 was written from public documentation and is exercised in tests by a scripted
 stand-in only; try it on one low-risk agent first.
 
-### 6. Install a pack (optional)
+### 6. Packs (optional)
 
 A **pack** carries what belongs to one company or one team: extra agents and
 commands, text added to core prompts, connector presets, optional modules
-with their own tabs and routes. A pack is a directory of its own — usually
-its own repository — and none comes with this one. `packs/` is ignored by
-git, so installing one leaves the checkout clean:
+with their own tabs and routes. A pack is a folder under `packs/`. **Every
+folder there that has a `pack.ts` is found by itself** — at the next start,
+with nothing to register — and listed under **Settings → Modules → Packs**
+and by `npx tsx engine/cli.ts pack list`, with what it brings and where it
+came from (shipped with the swarm, or installed on this machine). A pack that
+is found does nothing until you enable it.
+
+One pack ships in that folder, the demo pack `packs/hello-world`. To see it
+work: **Settings → Modules**, tick the pack `hello-world` and its **Greeting**
+module, save, restart. To start a pack of your own, copy it:
+
+```bash
+npx tsx engine/cli.ts pack new acme     # packs/acme: the demo under names derived from "acme"; says what to do next
+```
+
+To bring in a pack that exists somewhere else:
 
 ```bash
 npx tsx engine/cli.ts pack add <git URL | local folder>   # clones or copies it to packs/<name>, checks it, says what it brings
 npm start                                                  # loads it; nothing else to run
 ```
+
+Git tracks the demo pack and ignores every other folder under `packs/`, so
+installing or creating a pack leaves the checkout clean; a pack of your own
+is its own repository, or is tracked here with one more line in `.gitignore`
+(`!/packs/<name>/`).
 
 The same from the control panel: **Settings → Modules → Install pack** — type
 the git URL or the folder, look at what it brings, confirm.
@@ -289,13 +309,6 @@ remove one, take it out of `packs` and run
 `npx tsx engine/cli.ts pack remove <name>` (or **Remove** in the same place).
 By hand it is a clone or a copy into `packs/<name>` — a real directory, never
 a symbolic link. More: [docs/PACKS.md](docs/PACKS.md#installing-a-pack).
-
-To see one work, install the example:
-
-```bash
-npx tsx engine/cli.ts pack add examples/packs/hello-world
-npm start        # then Settings → Modules: enable the pack and its Greeting module, restart
-```
 
 A config that names a module whose pack is not installed still loads: the
 server and Settings → Modules say "module <id> is configured but its pack is
@@ -1449,7 +1462,8 @@ npm run typecheck && npx tsc --noEmit -p ui/server && npm --prefix ui/client run
 ```
 
 The tests need no network and start no real agent: `npm run test:e2e` clones
-the committed tree without any pack, sets a blank installation up through the
+the committed tree — the demo pack found in its packs folder and enabled
+nowhere — sets a blank installation up through the
 API against stand-in MCP servers, and takes one issue from discovery to done
 on each of the three lifecycle templates and on a lifecycle with a stage and
 an agent the core does not know — with every optional module off — with a scripted stand-in for the harness CLIs; it then runs the quick start

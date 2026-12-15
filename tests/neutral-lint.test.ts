@@ -20,16 +20,17 @@
  *      names of its engine, server and client code; the CSS classes of its
  *      client styles; its connector presets and environment providers. The
  *      core learns about a pack from the registry (engine/modules.ts) only.
- *      (A clone has no pack; tests/example-pack.test.ts runs this file in a
- *      copy with the example pack installed.)
+ *      (A clone has the demo pack, packs/hello-world, so the rule always has
+ *      something to look for; tests/no-pack-build.test.ts runs this file in
+ *      a copy whose packs folder is empty.)
  *
  *   5. What agents read — agents/, commands/ — and the client and Slack texts
  *      name no CI or observability product either: a prompt asks for
  *      `ci.runs.read` or `logs.query`, and which product answers is said in
  *      the connector's usage notes.
  *
- *   6. The whole committed tree — docs, scripts, tests, examples, package and
- *      lock files included (tests/clone.ts lists it) — names no one who has
+ *   6. The whole committed tree — docs, scripts, tests, the demo pack, package
+ *      and lock files included (tests/clone.ts lists it) — names no one who has
  *      committed to this repository, no private package registry, no home
  *      directory of a real machine, and none of the names in NAMES below:
  *      companies, teams, internal products and people that were once written
@@ -39,9 +40,11 @@
  *      resolve from the public registry only.
  *
  * Exempt, and only these:
- *   - packs/<name>/ is not part of the tree (an installed pack is its own
- *     repository; company knowledge lives there); tests/ and examples/ are
- *     scanned by rule 6 only;
+ *   - a pack someone installs under packs/<name>/ is not part of the tree (it
+ *     is its own repository, ignored by this one; company knowledge lives
+ *     there). The demo pack that ships with the swarm IS part of the tree:
+ *     like tests/, it is scanned by rule 6 — and it is what rule 4 looks for
+ *     in the core;
  *   - engine/connector-presets/ — the data files that describe one product's
  *     MCP server each — may hold the addresses of products (the server's own
  *     address, its documentation): rule 2 and the product-address literal of
@@ -64,7 +67,8 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
 import { installedModules, installedPacks } from "../engine/modules.ts";
-import { hasGitHistory, treeFiles } from "./clone.ts";
+import { shippedPackNames } from "../engine/pack-install.ts";
+import { EXAMPLE_PACK, hasGitHistory, treeFiles } from "./clone.ts";
 
 const REPO = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -337,9 +341,17 @@ for (const f of Object.keys(ALLOWED)) ok(needed.has(f), `${f} still needs its al
     { what: "a private package registry", hit: (l) => /jfrog|artifactory|\bnexus\b[^\n]*\/repository\//i.test(l) },
     { what: "a home directory of a real machine", hit: (l) => homes(l).length > 0 },
   ];
-  // Everything a clone has: no directory is left out (an installed pack is not part of the tree).
+  // Everything a clone has: no directory is left out. Of packs/ that is the README and the demo pack that ships with
+  // the swarm — scanned like the rest — and no pack that was installed here (those are ignored by git).
   const tree = treeFiles(REPO).filter((f) => !BINARY.test(f));
-  ok(tree.filter((f) => f.startsWith("packs/")).join() === "packs/README.md" && tree.some((f) => f.startsWith("engine/migrations/")) && tree.some((f) => f.startsWith("examples/")), "the tree has no pack, and its migrations and examples are scanned like the rest");
+  const shipped = shippedPackNames(REPO);
+  const packFiles = tree.filter((f) => f.startsWith("packs/") && f !== "packs/README.md");
+  ok(packFiles.every((f) => shipped.includes(f.split("/")[1])) && tree.some((f) => f.startsWith("engine/migrations/")) && !tree.some((f) => f.startsWith("examples/")), "of packs/ the tree has only what ships with the swarm, and that and the migrations are scanned like the rest");
+  // With history (a clone): exactly the demo pack, whole. (A copy made without packs has none, and nothing to scan there.)
+  if (hasGitHistory(REPO)) {
+    same(shipped, [EXAMPLE_PACK], "one pack ships with the swarm: the demo pack");
+    ok(["pack.ts", "pack.json", "README.md", "agents/greeter.md", "engine/greeting.ts", "server/greeting.ts", "client/GreetingTab.tsx", "tests/greeting.test.ts"].every((f) => packFiles.includes(`packs/${EXAMPLE_PACK}/${f}`)), "… and every file of it is in the scanned tree");
+  }
   /** This file holds the rules and their samples. */
   const SELF = "tests/neutral-lint.test.ts";
   // A copy made for another test (tests/no-pack-build.test.ts) has no history and only the directories that test needs: there the rule runs on what is there.

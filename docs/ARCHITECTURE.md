@@ -22,8 +22,7 @@ as it is built; where it and the code disagree, the code is right.
 | `ui/client/` | The Vite + React control panel. |
 | `scripts/` | `start.sh`, `install.sh`, `autostart.ts`, `tick.ts`, the push guard, the pack registry generator and the pack test runner. |
 | `slack/` | The optional Slack bot (a module with its own process). |
-| `packs/` | Where packs are installed. Ignored by git apart from its README; `packs/index.ts` is the generated registry. |
-| `examples/packs/` | An example pack to copy from (not installed). |
+| `packs/` | The packs of this checkout, one folder each; every folder with a `pack.ts` is found by itself. Git tracks its README and the demo pack (`packs/hello-world`) and ignores every other folder; `packs/index.ts` is the generated registry. |
 | `tests/` | Plain `tsx` tests, run by `npm test`. |
 
 Two directories matter at run time. The **application directory** is the
@@ -88,11 +87,16 @@ directory of `<agent id>/<section>.md`, placed like a pack's fragments).
   `npm start`, the typecheck, the client build and the tests each write it
   from the directories under `packs/` (and the engine does when the file is
   not there yet), so adding or removing a pack needs no step of its own. It is the only file through which the core imports from
-  `packs/`; with no pack — a clone has none — it is an empty list and the
-  core typechecks, builds and passes its tests on its own
-  (`tests/no-pack-build.test.ts`). `tests/example-pack.test.ts` installs the
-  example pack into a copy of the tree and runs the pack parts of the tests
-  there.
+  `packs/`. A clone has one pack there, the demo pack (`packs/hello-world`),
+  found like any other and enabled nowhere: a fresh install starts with no
+  pack in config `packs` and no module on. The core does not depend on it:
+  with the packs folder emptied the registry is an empty list and the core
+  typechecks, builds and passes its tests on its own
+  (`tests/no-pack-build.test.ts`). `tests/example-pack.test.ts` takes a clone
+  as it is — the demo pack found, not enabled — and runs the pack parts of
+  the tests there; `tests/pack-new.test.ts` holds what git tracks and ignores
+  under `packs/` and starts a pack from a copy of the demo
+  (`npx tsx engine/cli.ts pack new <name>`, `engine/pack-new.ts`).
 - **On** means: the flag is set, the module is installed, and (for a pack's
   module) the pack is in config `packs`. Decided at server start.
 - **Off** means: no routes (their addresses answer 404), no jobs, no agents
@@ -1821,7 +1825,9 @@ secrets are write-only (`PUT /api/secrets/<name>`) and appear nowhere else.
 
 Three tests hold the claim that nothing of one installation is needed:
 
-- `tests/e2e.test.ts` clones the committed tree without any pack, starts the
+- `tests/e2e.test.ts` clones the committed tree (the demo pack is found in
+  its packs folder and enabled nowhere: none of its routes, agents or jobs
+  exists), starts the
   server on a blank data directory, sets it up through the HTTP API only
   (secrets, a tracker and a code-host connector pointed at stand-in MCP
   servers, Test, identity, a project, the status map, a second harness for

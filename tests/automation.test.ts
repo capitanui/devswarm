@@ -77,7 +77,7 @@ import { migrateV4Layer } from "../engine/migrations/config-v4.ts";
 import { hasV5Shape, migrateV5Layer } from "../engine/migrations/config-v5.ts";
 import { templateStages } from "../engine/lifecycle.ts";
 import { postClaimRefusal } from "../engine/reviews.ts";
-import { CORE_MODULES, installedModules } from "../engine/modules.ts";
+import { CORE_MODULES, installedModules, installedPacks } from "../engine/modules.ts";
 import { lintSources } from "../engine/render.ts";
 import { AutomationRuntime, type DecisionHandler } from "../ui/server/automation.ts";
 
@@ -306,7 +306,9 @@ const CATALOG = catalogOf();
     same([now.modules.holograms, now.holograms], [{ enabled: true }, { every: "6h" }], "… and a module whose pack is not installed keeps its switch and its block");
     same(loaded.warnings.filter((w) => /holograms/.test(w)), ["modules.holograms: module holograms is configured but its pack is not installed — install it or remove the block"], "… which is reported once, as before");
     // The file says what it was migrated from and which packs were there, so a pack installed later still gets its part.
-    same(now.migrated, { from, packs: [] }, `… the file records that it came from version ${from}, and that no pack was installed then`);
+    // (The packs folder of this checkout: the demo pack, which has no part in any migration; none in a copy made without packs.)
+    const packsHere = installedPacks().map((p) => p.name);
+    same(now.migrated, { from, packs: packsHere }, `… the file records that it came from version ${from}, and which packs were in the packs folder then (${packsHere.join(", ") || "none"})`);
     ok(loaded.migration?.some((n) => /'holograms' were kept as they were written: its pack is not installed\. When a pack is installed, its part of this migration is done then/.test(n)), "… and the load says that the module's settings wait for its pack");
     {
       // The pack arrives after the migration: its part of each step the file went through is done on the file as it is now.
@@ -322,7 +324,7 @@ const CATALOG = catalogOf();
       };
       const lateNotes: string[] = [];
       const late = latePackSteps(now, { profile: true, notes: lateNotes, file: "config.json" }, [holograms])!;
-      same([calls, late.automation.rules["holo-pass"], late.automation.rules.tick, late.migrated, late.version], [Array.from({ length: 6 - from }, (_, i) => from + i), { enabled: true, trigger: { kind: "schedule", every: "6h" } }, now.automation.rules.tick, { from, packs: ["holograms"] }, 6], `a pack installed after a version-${from} file was migrated is asked for every step from ${from} on: the cadence the file had becomes its rule, and the file records the pack`);
+      same([calls, late.automation.rules["holo-pass"], late.automation.rules.tick, late.migrated, late.version], [Array.from({ length: 6 - from }, (_, i) => from + i), { enabled: true, trigger: { kind: "schedule", every: "6h" } }, now.automation.rules.tick, { from, packs: [...packsHere, "holograms"] }, 6], `a pack installed after a version-${from} file was migrated is asked for every step from ${from} on: the cadence the file had becomes its rule, and the file records the pack`);
       same(lateNotes.length === 1 && /config\.json: the pack 'holograms' was installed after this file was migrated from version \d — its part of that migration was done now/.test(lateNotes[0]), true, "… which is said once");
       same(latePackSteps(late, { profile: true }, [holograms]), undefined, "… and not done a second time");
       const off = latePackSteps({ ...now, holograms: { every: "0" } }, { profile: true }, [holograms])!;

@@ -1,7 +1,8 @@
 /**
- * Runs the tests each installed pack brings: every packs/<name>/tests/*.test.ts,
- * one after the other, stopping at the first failure. With no pack installed
- * there is nothing to run. Part of `npm test` (the core tests are `test:core`).
+ * Runs the tests each pack in the packs folder brings: every
+ * packs/<name>/tests/*.test.ts — the demo pack's among them — one after the
+ * other, stopping at the first failure. With the folder empty there is
+ * nothing to run. Part of `npm test` (the core tests are `test:core`).
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";

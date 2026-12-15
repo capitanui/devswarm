@@ -50,8 +50,8 @@ function packProfile(): SwarmConfig {
 
 const blank: SwarmConfig = structuredClone(DEFAULT_CONFIG);
 /**
- * Whether the example pack (examples/packs/) is installed in this checkout. It is not in a clone: there only the
- * blank profile is checked. tests/example-pack.test.ts runs this file again in a copy that has it.
+ * Whether the demo pack (packs/hello-world) is here. It is in every clone; in a copy made without packs
+ * (tests/no-pack-build.test.ts) only the blank profile is checked.
  */
 const PACK = fs.existsSync(path.join(REPO, "packs", EXAMPLE_PACK, "pack.json"));
 const packed = PACK ? packProfile() : blank;

@@ -1,5 +1,5 @@
 /**
- * The example pack: one optional module, "greeting".
+ * The demo pack: one optional module, "greeting".
  *
  * This file is the pack's declaration (engine/modules.ts → PackDefinition).
  * It is loaded together with the config, so it holds data only and imports
@@ -13,7 +13,9 @@
  *   client/index.tsx           its tab
  *   tests/greeting.test.ts     its test
  *
- * Copy the directory to packs/hello-world/ to install it (docs/PACKS.md).
+ * The pack ships with the swarm and is found like any pack under packs/; it
+ * does nothing until it is enabled (Settings → Modules). To start a pack of
+ * your own from it: `npx tsx engine/cli.ts pack new <name>` (docs/PACKS.md).
  */
 import type { PackDefinition } from "../../engine/modules.js";
 

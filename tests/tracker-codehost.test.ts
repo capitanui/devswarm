@@ -353,7 +353,7 @@ const V1_PROFILE = {
   same(loaded.warnings.filter((w) => /workflow/.test(w)), [], "…with nothing to say about the workflow");
   ok(loaded.migration?.some((n) => /from version 3 to version 6/.test(n)) && loaded.migration.some((n) => /\.v3\.bak/.test(n)) && loaded.migration.some((n) => /gateAfterAnalysis was false, but that switch was never enforced/.test(n)), "the upgrade is reported: the backup, and what became of the gate switch");
   const written = JSON.parse(fs.readFileSync(file, "utf8"));
-  same([written.version, "gateAfterAnalysis" in written, Array.isArray(written.workflow.stages), JSON.parse(fs.readFileSync(local, "utf8"))], [6, false, true, { version: 6, identity: { trackerUser: "Ada" }, migrated: { from: 3, packs: [] } }], "both files are rewritten in the new shape, each with the version it came from");
+  same([written.version, "gateAfterAnalysis" in written, Array.isArray(written.workflow.stages), JSON.parse(fs.readFileSync(local, "utf8"))], [6, false, true, { version: 6, identity: { trackerUser: "Ada" }, migrated: { from: 3, packs: (await import("../engine/modules.ts")).installedPacks().map((p) => p.name) } }], "both files are rewritten in the new shape, each with the version it came from");
   same(JSON.parse(fs.readFileSync(`${file}.v3.bak`, "utf8")), V3_PROFILE, "the version-3 profile is kept as a backup");
   ok(fs.existsSync(`${local}.v3.bak`), "…and the local file too");
   const before = fs.readFileSync(file, "utf8");

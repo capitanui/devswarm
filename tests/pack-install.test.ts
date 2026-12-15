@@ -4,6 +4,13 @@
  *
  * Everything happens in a fresh clone of this checkout made under the
  * system's temporary directory, so no pack ever ends up in the working tree.
+ * A clone has the demo pack in its packs folder: the test first looks at how
+ * it and a folder dropped beside it are listed, then removes both and goes on
+ * from an empty packs folder (the demo pack is then one more source to
+ * install from: this checkout's copy of it). In a copy of the tree made
+ * without packs (tests/no-pack-build.test.ts) the packs folder is empty from
+ * the start, and the demo pack is installed from the copy that test keeps
+ * outside the tree.
  * The sources are local folders and local bare git repositories: no network.
  * The server is started from the clone on a free port; no agent is run.
  *
@@ -23,7 +30,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { EXAMPLE_PACK, examplePackDir, freshClone } from "./clone.ts";
+import { EXAMPLE_PACK, demoPackHere, demoPackSource, freshClone } from "./clone.ts";
 import { dataDir, useDataDir } from "./data-dir.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -93,7 +100,7 @@ const write = (file: string, text: string) => {
   assert.throws(() => install.readDeclaration('const pack: PackDefinition = { name: "x", modules: ['), /does not end/);
   checks++;
 
-  const example = install.describePack(examplePackDir(REPO));
+  const example = install.describePack(demoPackSource(REPO));
   same(example.problems, [], "the example pack is described without a problem");
   same(
     [example.contents.declaredName, example.contents.modules.map((x) => [x.id, x.title, x.server, x.tabs]), example.contents.agents, example.contents.commands, example.contents.connectorPresets, example.contents.code.tests],
@@ -166,7 +173,23 @@ function cli(args: string[], entry = "cli.ts"): { code: number | null; out: stri
   return { code: r.status, out: r.stdout, err: r.stderr };
 }
 {
-  same([cli(["list"]).code, cli(["list"]).out.trim()], [0, "no pack is installed (packs/ holds none)"], "pack list: none in a fresh clone");
+  // --- what is in the packs folder is found by itself, and says where it came from ---
+  if (demoPackHere(REPO)) {
+  const demoLine = `${EXAMPLE_PACK}  [available, not enabled — shipped with the swarm]  modules: greeting; agents: greeter, greeting-reviewer`;
+  const first = cli(["list"]);
+  same([first.code, first.out.split("\n")[0], packsOf()], [0, demoLine, [EXAMPLE_PACK]], "pack list in a fresh clone: the demo pack, found by itself, available and not enabled, shipped with the swarm");
+  ok(/A pack that is not enabled does nothing\. Enable one under Settings → Modules → Packs/.test(first.out), "… and how to enable one");
+  same([install.shippedPackNames(clone), install.listInstalled(clone).map((p) => [p.name, p.shipped, p.origin, p.template, p.agents])], [[EXAMPLE_PACK], [[EXAMPLE_PACK, true, "shipped with the swarm", true, ["greeter", "greeting-reviewer"]]]], "the same from the engine: the pack this repository tracks, and the one `pack new` copies");
+  // A folder dropped into packs/ by hand — no command, no registration: the next command finds it.
+  fs.cpSync(tinyDir, path.join(clone, "packs", "tiny-pack"), { recursive: true });
+  const dropped = cli(["list"]);
+  same(dropped.out.split("\n").filter((l) => /^\S/.test(l)).slice(0, 2), [demoLine, "tiny-pack  [available, not enabled — installed on this machine]  modules: tinyNotes; agents: tiny-writer"], "a folder dropped into packs/ is listed with no other step, available and not enabled, installed on this machine");
+  same(install.listInstalled(clone).map((p) => [p.name, p.shipped, p.template]), [[EXAMPLE_PACK, true, true], ["tiny-pack", false, false]], "… and it is not one the repository ships");
+  same([cli(["remove", "tiny-pack"]).code, packsOf()], [0, [EXAMPLE_PACK]], "it is removed again");
+  const gone = cli(["remove", EXAMPLE_PACK]);
+  ok(gone.code === 0 && /it ships with the swarm, so git now shows its files as deleted: `git checkout -- packs\/hello-world` brings it back/.test(gone.out), "removing the demo pack works like any other, and says that the repository tracks it");
+  }
+  same([cli(["list"]).code, cli(["list"]).out.trim()], [0, "no pack is installed (packs/ holds none)"], "pack list: none once the packs folder is empty");
   // A checkout where the generated registry is not there yet (nothing that writes it has run): the command writes it and runs.
   fs.rmSync(path.join(clone, "packs", "index.ts"));
   const bare = cli(["list"]);
@@ -193,7 +216,7 @@ function cli(args: string[], entry = "cli.ts"): { code: number | null; out: stri
   same(stagedLeft(), [], "… and no fetched copy is left behind");
 
   // --- a folder is copied ---
-  const added = cli(["add", examplePackDir(REPO)]);
+  const added = cli(["add", demoPackSource(REPO)]);
   same(added.code, 0, `pack add <folder>: ${added.err}`);
   ok(new RegExp(`installed packs/${EXAMPLE_PACK} \\(copied from `).test(added.out), "it says where it was installed, and from where");
   for (const re of [/modules: greeting — Greeting/, /agents: greeter, greeting-reviewer/, /commands: none/, /connector presets: none/, /prompt fragments for: none/, /typecheck against the core: ok \(engine, server, client, tests\)/, /A pack is code that runs inside the swarm with your credentials, from the moment it is installed/, /Nothing is enabled yet\./, /Restart the swarm/]) ok(re.test(added.out), `… and prints ${re}`);
@@ -202,8 +225,9 @@ function cli(args: string[], entry = "cli.ts"): { code: number | null; out: stri
   same([st.isDirectory(), st.isSymbolicLink(), fs.existsSync(path.join(clone, "packs", EXAMPLE_PACK, ".git"))], [true, false, false], "… a real directory, and a copy has no .git");
   ok(registry().includes(`import helloWorld from "./${EXAMPLE_PACK}/pack.js";`), "the registry lists it");
   same(fs.existsSync(path.join(data, ".swarm", "config.json")), false, "nothing is enabled by an install: the config is not touched");
-  same(cli(["list"]).out.split("\n")[0], `${EXAMPLE_PACK}  [installed, not enabled]  modules: greeting`, "pack list shows it, not enabled");
-  const again = cli(["add", examplePackDir(REPO), "--no-typecheck"]);
+  // (Under the name this repository tracks, it counts as shipped wherever the clone's .gitignore says so.)
+  same(cli(["list"]).out.split("\n")[0], `${EXAMPLE_PACK}  [available, not enabled — ${install.shippedPackNames(clone).includes(EXAMPLE_PACK) ? "shipped with the swarm" : "installed on this machine"}]  modules: greeting; agents: greeter, greeting-reviewer`, "pack list shows it, not enabled");
+  const again = cli(["add", demoPackSource(REPO), "--no-typecheck"]);
   ok(again.code === 1 && /already installed \(packs\/hello-world\)/.test(again.err), "installing it a second time is refused");
 
   // --- a repository is cloned ---
@@ -213,12 +237,12 @@ function cli(args: string[], entry = "cli.ts"): { code: number | null; out: stri
   for (const re of [/modules: tinyNotes — Tiny notes/, /agents: tiny-writer/, /commands: tiny-note/, /connector presets: tiny-gateway/, /prompt fragments for: feature-analyst \(context\)/, /cloned with its \.git/]) ok(re.test(cloned.out), `… and prints ${re}`);
   ok(fs.existsSync(path.join(clone, "packs", "tiny-pack", ".git", "HEAD")), "the clone keeps its .git, so it can be updated with git");
   same(git(path.join(clone, "packs", "tiny-pack"), ["rev-list", "--count", "HEAD"]).trim(), "1", "… and it is a shallow clone of the newest commit");
-  ok(/tiny-pack {2}\[installed, not enabled, a git clone\]/.test(cli(["list"]).out), "pack list says it is a git clone");
+  ok(/tiny-pack {2}\[available, not enabled — installed on this machine, a git clone\]/.test(cli(["list"]).out), "pack list says it is a git clone");
   ok(registry().includes('import tinyPack from "./tiny-pack/pack.js";') && registry().includes("helloWorld, tinyPack"), "the registry lists both");
 
   // --- remove, and its guard ---
   write(path.join(data, ".swarm", "config.json"), JSON.stringify({ version: 6, packs: ["tiny-pack"] }));
-  ok(/tiny-pack {2}\[enabled, a git clone\]/.test(cli(["list"]).out), "pack list says which pack the config lists");
+  ok(/tiny-pack {2}\[enabled — installed on this machine, a git clone\]/.test(cli(["list"]).out), "pack list says which pack the config lists");
   const guarded = cli(["remove", "tiny-pack"]);
   ok(guarded.code === 1 && /listed in "packs" of the config: take it out first .* or remove it with --force/.test(guarded.err) && packsOf().includes("tiny-pack"), "pack remove refuses a pack the config lists");
   write(path.join(data, ".swarm", "config.local.json"), JSON.stringify({ version: 6, packs: [] }));
@@ -348,7 +372,7 @@ async function routes(): Promise<void> {
     same((await call("POST", "/api/packs/install", { id: preview.id })).status, 404, "a preview is confirmed once");
     same(fs.existsSync(path.join(root, ".swarm", "config.json")), false, "the config is not touched");
     const listed = (await call("GET", "/api/packs")).body.packs;
-    same(listed.map((p: any) => [p.name, p.enabled, p.git, p.linked, p.modules]), [["tiny-pack", false, true, false, ["tinyNotes"]]], "GET /api/packs lists it, not enabled");
+    same(listed.map((p: any) => [p.name, p.enabled, p.git, p.linked, p.modules, p.shipped, p.origin, p.agents]), [["tiny-pack", false, true, false, ["tinyNotes"], false, "installed on this machine", ["tiny-writer"]]], "GET /api/packs lists it, not enabled, with where it came from and what it brings");
     const mods = (await call("GET", "/api/modules")).body;
     same([mods.modules.some((m: any) => m.id === "tinyNotes"), mods.packs], [false, []], "… and the running server has not loaded it: that takes a restart");
     const twice = (await call("POST", "/api/packs/preview", { source: tinyDir })).body;

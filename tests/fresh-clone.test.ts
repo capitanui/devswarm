@@ -1,8 +1,9 @@
 /**
  * The documented quick start on a clean clone.
  *
- * A clone of the committed tree (tests/clone.ts — it has no pack and no
- * generated file), no file edited by hand, then the README's steps:
+ * A clone of the committed tree (tests/clone.ts — its packs folder holds the
+ * demo pack and no other, enabled nowhere, and it has no generated file), no
+ * file edited by hand, then the README's steps:
  *
  *   npm start        scripts/start.sh: checks Node, validates the (absent)
  *                    config, takes both ports from the config or the
@@ -33,7 +34,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { freshClone, treeFiles } from "./clone.ts";
+import { EXAMPLE_PACK, freshClone, packDirs, packFilesBesidesDemo, treeFiles } from "./clone.ts";
 import { dataDir } from "./data-dir.ts";
 import { startFakeSlack } from "./fake-slack.ts";
 
@@ -129,13 +130,13 @@ for (const f of scripts) {
 // ---------------------------------------------------------------------------
 const files = freshClone(REPO, app);
 ok(files.includes("README.md") && files.includes("scripts/start.sh") && files.includes("packs/README.md"), `the clone has the committed tree (${files.length} files)`);
-same(files.filter((f) => f.startsWith("packs/")), ["packs/README.md"], "no pack is part of the tree, and neither is the generated list of packs");
-ok(files.some((f) => f.startsWith("examples/packs/")) && !fs.existsSync(path.join(app, "packs", "index.ts")), "the example pack is there to read, not installed");
+same(packFilesBesidesDemo(files), ["packs/README.md"], "of packs/ the tree has the README and the demo pack: no other pack, and not the generated list of packs");
+same([packDirs(app), files.includes(`packs/${EXAMPLE_PACK}/pack.ts`), !files.some((f) => f.startsWith("examples/")), fs.existsSync(path.join(app, "packs", "index.ts"))], [[EXAMPLE_PACK], true, true, false], "the demo pack is in the packs folder of the clone — the only pack there — and nothing is generated yet");
 {
   // What `npm install` does when it has installed the dependencies.
   const post = spawnSync("npm", ["run", "--silent", "postinstall"], { cwd: app, encoding: "utf8" });
   same(post.status, 0, `the postinstall script runs (${post.stderr.trim()})`);
-  ok(/INSTALLED_PACKS: PackDefinition\[\] = \[\];/.test(fs.readFileSync(path.join(app, "packs", "index.ts"), "utf8")), "… and lists no pack");
+  ok(/INSTALLED_PACKS: PackDefinition\[\] = \[helloWorld\];/.test(fs.readFileSync(path.join(app, "packs", "index.ts"), "utf8")), "… and the list of packs it writes has the demo pack, found by itself");
 }
 for (const made of [".swarm", ".claude/agents", ".claude/commands", "ui/client/dist", "slack/.env"]) ok(!fs.existsSync(path.join(app, made)), `the clone has no ${made} yet`);
 

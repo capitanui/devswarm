@@ -23,7 +23,7 @@ import { Check, ConfirmCommand, Dialog, Field, Group, KeyValues, LayerTag, Notic
 import { HarnessCapabilityTable } from "./Overview";
 import { AutomationBar, AutomationGroup, useAutomation, useAutomationPanel } from "./Automation";
 import { stageMark } from "./automationModel";
-import { PacksGroup } from "./Packs";
+import { PacksGroup, packBrings } from "./Packs";
 import { WorkflowDiagram, diagramNodes } from "./WorkflowDiagram";
 import { WorkflowEditor, type WorkflowEditorMeta } from "./WorkflowEditor";
 import { TemplateConfirm, WorkflowBar, WorkflowCanvasView, readViewMode, storeViewMode, type WorkflowViewMode } from "./WorkflowStudio";
@@ -1050,7 +1050,8 @@ interface ModulesValue {
 
 interface ModulesMeta {
   installed: Array<{ id: string; title: string; description: string; pack?: string; /** Only a process of its own: switching it needs no restart. */ standalone?: boolean }>;
-  packs: Array<{ name: string; modules: string[] }>;
+  /** Every pack found under packs/ when the server started, enabled or not: what it brings, and where it came from. */
+  packs: Array<{ name: string; modules: string[]; moduleTitles?: string[]; agents?: string[]; description?: string; /** "shipped with the swarm" or "installed on this machine". */ origin?: string }>;
   running: Record<string, boolean>;
   /** Modules the config has a switch or settings for that nothing installed brings. */
   notInstalled?: Array<{ id: string; message: string }>;
@@ -1121,13 +1122,24 @@ export function ModulesSection({ onToast, onChanged, embedded }: SectionProps) {
             })}
           </Group>
           {!embedded && meta.packs.length > 0 && (
-            <Group title="Packs" hint="A pack is a set of agents, commands, presets and modules that ships beside the core. Its agents are used only while it is enabled." actions={<LayerTag layer={form.view?.layers.packs} />}>
-              {meta.packs.map((p) => (
-                <Check key={p.name} checked={d.packs.includes(p.name)} onChange={(v) => form.edit((x) => void (x.packs = v ? [...x.packs, p.name] : x.packs.filter((n) => n !== p.name)))}>
-                  <strong>{p.name}</strong>
-                  {p.modules.length > 0 && <span className="st-hint"> — modules: {p.modules.join(", ")}</span>}
-                </Check>
-              ))}
+            <Group title="Packs" hint="A pack is a set of agents, commands, presets and modules that lives in the packs folder beside the core. Every pack in that folder is found by itself and listed here; it does nothing until you tick it and save. Its agents are used only while it is enabled." actions={<LayerTag layer={form.view?.layers.packs} />}>
+              {meta.packs.map((p) => {
+                const on = d.packs.includes(p.name);
+                const brings = packBrings(p);
+                return (
+                  <div className="st-module" key={p.name}>
+                    <Check checked={on} onChange={(v) => form.edit((x) => void (x.packs = v ? [...x.packs, p.name] : x.packs.filter((n) => n !== p.name)))}>
+                      <strong>{p.name}</strong>
+                      <span className="pill pill-label st-pill">{on ? "enabled" : "available, not enabled"}</span>
+                      {p.origin && <span className="pill pill-label st-pill">{p.origin}</span>}
+                    </Check>
+                    <p className="st-hint st-module-desc">
+                      {p.description ? `${p.description} ` : ""}
+                      {brings}
+                    </p>
+                  </div>
+                );
+              })}
             </Group>
           )}
           <SaveBar dirty={form.dirty} busy={form.busy} onSave={() => void form.save()} onReset={form.reset} />

@@ -1,13 +1,17 @@
-# hello-world — the example pack
+# hello-world — the demo pack
 
 The smallest pack that has one of everything: a module with a config block,
 an agent, an engine CLI, a server route, a client tab and a test. Read it
 together with `docs/PACKS.md` ("Build your first module"), which walks
 through these files.
 
+It ships with the swarm, in the packs folder, where every pack is found by
+itself — there is nothing to install — and it does nothing until you enable
+it:
+
 ```bash
-npx tsx engine/cli.ts pack add examples/packs/hello-world   # install: copies it to packs/hello-world, says what it brings
-npm start                                                    # starts the swarm with it
+npx tsx engine/cli.ts pack list     # hello-world  [available, not enabled — shipped with the swarm]  …
+npm start
 ```
 
 Then **Settings → Modules**: enable the pack `hello-world` and switch
@@ -26,13 +30,26 @@ same in the config file (`.swarm/config.json`):
 | File | What it is |
 |---|---|
 | `pack.ts` | The declaration: the module, its config schema, agent, CLI, server entry and tab. |
-| `pack.json` | The pack's description (and, in a real pack, what it adds to core agents). |
+| `pack.json` | The pack's description (and, in a real pack, what it adds to core agents). `"template": true`: this is the pack `pack new` copies. |
 | `agents/greeter.md` | The module's agent: frontmatter, then the prompt. |
 | `agents/greeting-reviewer.md` | An agent for a lifecycle stage of your own (below). |
 | `engine/greeting.ts` | The logic, pure. `engine/greeting-store.ts`: settings and the one state file. `engine/greeting-cli.ts`: how the agent saves its result. |
 | `server/greeting.ts` | `serverModule`: `GET /api/greeting`, `POST /api/greeting/ask` (starts the agent). |
 | `client/index.tsx`, `client/GreetingTab.tsx`, `client/greeting.css` | The tab. |
-| `tests/greeting.test.ts` | Run by `npm test` (`npm run test:packs`) while the pack is installed. |
+| `tests/greeting.test.ts` | Run by `npm test` (`npm run test:packs`). |
+
+## Start your own pack from it
+
+```bash
+npx tsx engine/cli.ts pack new acme-reports
+```
+
+copies this directory to `packs/acme-reports` and renames the pack, the
+module (`acmeReports`, with its config block, tab, routes and files), its
+title (`Acme Reports`) and the agents (`acme-reports-greeter`,
+`acme-reports-reviewer`) consistently, so that the copy compiles, passes its
+test and can be enabled beside this one. `docs/PACKS.md` ("Make it yours")
+has the table of what is derived from the name.
 
 ## A lifecycle stage of your own
 
@@ -68,5 +85,6 @@ installation puts the stage. Without a stage the agent is not rendered and
 never started. `npx tsx engine/cli.ts workflow --check` prints the lifecycle
 in effect and what is wrong with it, if anything.
 
-It is not installed in a fresh clone, and the files here are not compiled
-where they are: their imports are written for `packs/hello-world/`.
+The files here are compiled and tested where they are, with the core
+(`npm run typecheck`, `npm test`); the core itself does not need them
+(`tests/no-pack-build.test.ts` builds and tests it with this folder gone).

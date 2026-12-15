@@ -2,7 +2,8 @@
  * Installing and removing packs — the HTTP side of engine/pack-install.ts
  * (Settings → Modules → Install pack).
  *
- *   GET    /api/packs                 → the packs under packs/: enabled?, a git clone?, what each brings
+ *   GET    /api/packs                 → the packs under packs/, found by themselves: enabled?, shipped with the
+ *                                       swarm or installed on this machine?, a git clone?, what each brings
  *   POST   /api/packs/preview         ← { source, name? }   fetch the source into a temporary directory and
  *                                       say what it is → { id, name, kind, contents, problems, notes }
  *   DELETE /api/packs/preview/:id     → forget a preview (its temporary copy is deleted)

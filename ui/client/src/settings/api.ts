@@ -544,6 +544,7 @@ export interface PackContents {
   agentExtras: string[];
   environmentProviders: string[];
   code: { engine: number; server: number; client: number; tests: number };
+  template?: true;
 }
 
 export interface InstalledPack {
@@ -552,8 +553,13 @@ export interface InstalledPack {
   linked: boolean;
   /** A git clone: updated by the person, with git. */
   git: boolean;
+  /** Tracked by the swarm's own repository; false = installed, cloned or written on this machine. */
+  shipped: boolean;
+  /** The same in words: "shipped with the swarm" or "installed on this machine". */
+  origin: string;
   description: string;
   modules: string[];
+  agents: string[];
   /** Listed in config `packs`. */
   enabled: boolean;
   contents: PackContents;

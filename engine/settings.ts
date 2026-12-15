@@ -54,6 +54,7 @@ import { codeHostProviders } from "./codehost.js";
 import { CAPABILITIES, connectedCapabilities, connectorReadiness, harnessConnectorProblems, isHarnessProvided, resolveCapabilities } from "./connectors.js";
 import { buildCatalog, effectiveRules, unconfirmedOutward } from "./automation.js";
 import { installedModules, installedPacks, moduleOfConfigPath } from "./modules.js";
+import { INSTALLED_HERE, listInstalled } from "./pack-install.js";
 import { SCHEDULE_RULES, automationOf, secretTemplateName, type ScheduleJob } from "./config.js";
 import { DEFAULT_CLIENT_PORT, isLoopbackAddress } from "./server-config.js";
 import {
@@ -349,7 +350,14 @@ function sectionMeta(id: string, cfg: SwarmConfig, ctx: SettingsContext): Record
     case "modules":
       return {
         installed: installedModules().map((m) => ({ id: m.id, title: m.title, description: m.description, ...(m.pack ? { pack: m.pack } : {}), ...(m.standalone ? { standalone: true } : {}) })),
-        packs: installedPacks().map((p) => ({ name: p.name, modules: p.modules.map((m) => m.id) })),
+        // Every pack found under packs/ when this process started, enabled or not, with what it brings and where it came from.
+        packs: (() => {
+          const found = listInstalled();
+          return installedPacks().map((p) => {
+            const here = found.find((x) => x.name === p.name);
+            return { name: p.name, modules: p.modules.map((m) => m.id), moduleTitles: p.modules.map((m) => m.title), agents: here?.agents ?? [], description: here?.description ?? "", origin: here?.origin ?? INSTALLED_HERE };
+          });
+        })(),
         running: ctx.boot?.modules ?? {},
         notInstalled: notInstalledModules(ctx.root),
       };

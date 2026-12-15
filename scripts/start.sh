@@ -79,7 +79,7 @@ if [ ! -d "${ROOT}/node_modules" ] \
 fi
 
 # The list of installed packs (packs/index.ts) describes this checkout and is not committed: write it from the
-# directories under packs/ before anything loads the engine. With no pack installed it is an empty list.
+# directories under packs/ before anything loads the engine: every pack put there is found by this, with no other step.
 npx --no-install tsx "${ROOT}/scripts/gen-pack-registry.ts" --quiet || fail "could not write packs/index.ts (the list of installed packs)."
 
 # The config is validated here, so a broken file stops the start with the reason.

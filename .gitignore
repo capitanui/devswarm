@@ -9,11 +9,14 @@ ui/node_modules/
 # a clone starts as a fresh install. (A pack may ship an example profile: packs/<name>/profile.json.)
 .swarm/
 
-# Packs are installed into packs/<name>/ and are not part of this repository: each is its own repository (or a
-# copy of examples/packs/<name>). packs/index.ts, the list of the ones installed here, is generated
-# (scripts/gen-pack-registry.ts). Only the README is tracked.
+# packs/ holds the packs of this checkout, one directory each; every packs/<name>/ with a pack.ts is found by
+# itself (scripts/gen-pack-registry.ts). Everything in it is ignored except what is listed below, so a pack
+# someone installs or clones there does not dirty the checkout. Tracked: the README and the demo pack that ships
+# with the swarm. To track a further pack in this repository, add one more line for it: !/packs/<name>/
+# packs/index.ts, the list of the packs found here, is generated and stays ignored.
 /packs/*
 !/packs/README.md
+!/packs/hello-world/
 
 # Slack bot secrets
 slack/.env
