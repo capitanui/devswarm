@@ -72,6 +72,41 @@ export function zoomAt(v: View, factor: number, px: number, py: number): View {
   return { scale, x: px - (px - v.x) * k, y: py - (py - v.y) * k };
 }
 
+/** What a wheel event asks of a canvas. */
+export interface WheelInput {
+  deltaX: number;
+  deltaY: number;
+  /** 0 pixels, 1 lines, 2 pages (WheelEvent.deltaMode). */
+  deltaMode: number;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+}
+
+/** The most one wheel event zooms by, either way: a fast flick of a mouse wheel does not jump across the whole range. */
+const WHEEL_STEP_MAX = 1.25;
+
+/**
+ * A wheel event as a zoom factor or a pan, in pixels.
+ *
+ * Ctrl/Cmd + wheel (a pinch on a trackpad) always zooms. On a canvas whose
+ * wheel zooms (`wheelZooms`: the run graph), the plain wheel zooms too —
+ * except a sideways scroll (a trackpad's swipe) and Shift + wheel, which pan.
+ * Otherwise the wheel pans (Shift turns it sideways where the browser does not).
+ */
+export function wheelAction(e: WheelInput, wheelZooms: boolean): { zoom: number } | { pan: { dx: number; dy: number } } {
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+  const dx = e.deltaX * unit;
+  const dy = e.deltaY * unit;
+  const step = (rate: number) => ({ zoom: Math.min(WHEEL_STEP_MAX, Math.max(1 / WHEEL_STEP_MAX, Math.exp(-dy * rate))) });
+  if (e.ctrlKey || e.metaKey) return step(0.01);
+  const sideways = Math.abs(dx) > Math.abs(dy);
+  if (wheelZooms && !e.shiftKey && !sideways) return step(0.002);
+  // Shift + wheel pans sideways; a browser that already turned it into deltaX is left as it is.
+  if (e.shiftKey && !sideways) return { pan: { dx: dy, dy: 0 } };
+  return { pan: { dx, dy } };
+}
+
 /** The view moved (not zoomed) so the box is in sight, with a margin. Unchanged when it already is. */
 export function reveal(v: View, box: Box, viewport: Size, margin = 40): View {
   if (!(viewport.width > 0) || !(viewport.height > 0)) return v;

@@ -53,7 +53,7 @@ import { PRICES, START, claudeCodeAdapter, codexAdapter, traceOf } from "./run-f
 import { ROOT_ID, applyEvents, buildTree, callsTitle, emptyTrace, inputSummary, oneLine, pathTo, payloadText, runTotals, stepDuration, subagentStats, type TraceState, type TraceTree } from "../../ui/client/src/run/traceModel.ts";
 import { NO_FILTER, SearchIndex, facets, highlight, matchSteps, stepMatch } from "../../ui/client/src/run/traceSearch.ts";
 import { barOf, treeKey, visibleRows, windowRows, zoomWindow } from "../../ui/client/src/run/rows.ts";
-import { AGGREGATE_ABOVE, GAP_X, GAP_Y, NODE_H, NODE_W, aggregate, buildGraph, defaultMode, edgePath, fitView, focusStop, graphKey, inSight, mounted, reveal, zoomAt, type Graph } from "../../ui/client/src/run/graphLayout.ts";
+import { AGGREGATE_ABOVE, GAP_X, GAP_Y, NODE_H, NODE_W, aggregate, buildGraph, defaultMode, edgePath, fitView, focusStop, graphKey, inSight, mounted, reveal, wheelAction, zoomAt, type Graph } from "../../ui/client/src/run/graphLayout.ts";
 import { fmtBytes, fmtCost, fmtMs, fmtTokens } from "../../ui/client/src/run/format.ts";
 import { summarise } from "../../ui/client/src/run/summary.ts";
 import { compareRuns, figuresOf } from "../../ui/client/src/run/compareModel.ts";
@@ -372,6 +372,20 @@ const codexTwo = traceOf(codexAdapter, "codex-documented/two-turns.jsonl", "done
   const z = zoomAt({ scale: 1, x: 0, y: 0 }, 2, 100, 50);
   same(z, { scale: 2, x: -100, y: -50 }, "zoom keeps the point under the pointer where it is");
   same([zoomAt(z, 100, 0, 0).scale, zoomAt(z, 0.0001, 0, 0).scale], [2, 0.1], "… between its limits");
+  {
+    const wheel = (o: Partial<{ deltaX: number; deltaY: number; deltaMode: number; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }>) => ({ deltaX: 0, deltaY: 0, deltaMode: 0, ctrlKey: false, metaKey: false, shiftKey: false, ...o });
+    const zoomOf = (a: ReturnType<typeof wheelAction>) => ("zoom" in a ? a.zoom : null);
+    const down = wheelAction(wheel({ deltaY: 100 }), true);
+    const up = wheelAction(wheel({ deltaY: -100 }), true);
+    ok(zoomOf(down)! < 1 && zoomOf(up)! > 1, "the run graph: the mouse wheel zooms — down out, up in");
+    same(zoomOf(wheelAction(wheel({ deltaY: 3, deltaMode: 1 }), true)), zoomOf(wheelAction(wheel({ deltaY: 48 }), true)), "… a wheel that counts lines zooms as one that counts pixels");
+    same([zoomOf(wheelAction(wheel({ deltaY: 100000 }), true)), zoomOf(wheelAction(wheel({ deltaY: -100000 }), true))], [0.8, 1.25], "… a fast flick zooms one step at most");
+    same(wheelAction(wheel({ deltaY: 40, shiftKey: true }), true), { pan: { dx: 40, dy: 0 } }, "… Shift + wheel pans sideways");
+    same(wheelAction(wheel({ deltaX: 30, deltaY: 5 }), true), { pan: { dx: 30, dy: 5 } }, "… a sideways swipe on a trackpad pans");
+    ok(zoomOf(wheelAction(wheel({ deltaY: 10, ctrlKey: true }), true))! < 1, "… a pinch (Ctrl + wheel) zooms too");
+    same(wheelAction(wheel({ deltaY: 40 }), false), { pan: { dx: 0, dy: 40 } }, "a canvas whose wheel does not zoom (the workflow editor): the wheel scrolls");
+    ok(zoomOf(wheelAction(wheel({ deltaY: -10, metaKey: true }), false))! > 1, "… and Ctrl/Cmd + wheel zooms");
+  }
   const vp = { width: 600, height: 400 };
   const v0 = { scale: 1, x: 0, y: 0 };
   same(reveal(v0, { x: 100, y: 100, w: 208, h: 64 }, vp), v0, "reveal: a box in sight moves nothing");

@@ -4,13 +4,15 @@
  * the canvas is measured, and one view — `translate(x, y) scale(scale)` on
  * the layer that holds the boxes and the edges — is panned by dragging the
  * background, scrolled by the wheel, zoomed about the pointer with Ctrl/Cmd +
- * wheel (a pinch on a trackpad), and stepped by the zoom buttons and keys.
+ * wheel (a pinch on a trackpad) — or with the plain wheel where the canvas
+ * asks for it (`wheelZooms`: the run graph) — and stepped by the zoom buttons
+ * and keys.
  *
  * What a canvas draws, what its first view is and what its keys do on a box
  * are its own; this holds only what is the same on both.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type KeyboardEvent, type PointerEvent, type RefObject, type SetStateAction, type UIEvent } from "react";
-import { fitView, zoomAt, type Size, type View } from "./view";
+import { fitView, wheelAction, zoomAt, type Size, type View } from "./view";
 
 /** A layout effect where there is a layout (a browser); a plain effect where a page is only rendered to text. */
 export const useLayout = typeof document === "undefined" ? useEffect : useLayoutEffect;
@@ -23,6 +25,8 @@ export interface CanvasViewOptions {
   onMoved?(): void;
   /** A press on an element matching this selector does not start a pan (the boxes, the toolbar). */
   ignore: string;
+  /** The plain mouse wheel zooms about the pointer; Shift + wheel and a sideways scroll pan. Else the wheel pans and Ctrl/Cmd + wheel zooms. */
+  wheelZooms?: boolean;
 }
 
 export interface CanvasView {
@@ -58,7 +62,7 @@ export function useCanvasView(graph: Size, opts: CanvasViewOptions): CanvasView 
   const [viewport, setViewport] = useState<Size | null>(null);
   const [view, setView] = useState<View | null>(null);
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
-  const { onMoved, ignore } = opts;
+  const { onMoved, ignore, wheelZooms = false } = opts;
 
   useEffect(() => {
     const el = box.current;
@@ -81,20 +85,21 @@ export function useCanvasView(graph: Size, opts: CanvasViewOptions): CanvasView 
     [onMoved],
   );
 
-  // Wheel: scroll the canvas; with Ctrl/Cmd (a pinch on a trackpad) zoom about the pointer. Not passive, so the page does not scroll or zoom with it.
+  // Wheel (view.ts, wheelAction): zoom about the pointer, or pan. Not passive, so the page does not scroll or zoom with it.
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      if (e.ctrlKey || e.metaKey) {
+      const act = wheelAction(e, wheelZooms);
+      if ("zoom" in act) {
         const r = el.getBoundingClientRect();
-        move((cur) => zoomAt(cur, Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top));
-      } else move((cur) => ({ ...cur, x: cur.x - e.deltaX, y: cur.y - e.deltaY }));
+        move((cur) => zoomAt(cur, act.zoom, e.clientX - r.left, e.clientY - r.top));
+      } else move((cur) => ({ ...cur, x: cur.x - act.pan.dx, y: cur.y - act.pan.dy }));
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [move]);
+  }, [move, wheelZooms]);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest(ignore)) return;

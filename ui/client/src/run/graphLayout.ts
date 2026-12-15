@@ -24,7 +24,7 @@ import { GAP_X, GAP_Y, NODE_H, NODE_W, flowPath, type Box } from "../graph/view"
 import { BUILT_IN, ROOT_ID, stepDuration, type Step, type StepStatus, type TraceTree } from "./traceModel";
 
 // The geometry, the view (pan, zoom, fit) and the keyboard walk are shared with the workflow canvas: graph/view.ts.
-export { FIT_MIN_SCALE, GAP_X, GAP_Y, MAX_SCALE, MIN_SCALE, NODE_H, NODE_W, fitView, focusStop, graphKey, inSight, mounted, reveal, zoomAt, type Size, type View } from "../graph/view";
+export { FIT_MIN_SCALE, GAP_X, GAP_Y, MAX_SCALE, MIN_SCALE, NODE_H, NODE_W, fitView, focusStop, graphKey, inSight, mounted, reveal, wheelAction, zoomAt, type Size, type View } from "../graph/view";
 
 export type GraphMode = "aggregated" | "expanded";
 /** Above this many steps a run opens in Aggregated. */

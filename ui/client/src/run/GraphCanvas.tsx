@@ -1,8 +1,8 @@
 /**
  * The run as a canvas: nodes are boxes placed by graphLayout.ts, edges are SVG
  * paths, and pan and zoom are one CSS transform on the layer that holds
- * both. Drag the background to pan, Ctrl/Cmd + wheel (or pinch) to zoom,
- * wheel to scroll.
+ * both. Drag the background to pan; the mouse wheel (or a pinch) zooms about
+ * the pointer; Shift + wheel, or a sideways swipe on a trackpad, pans.
  *
  * The keyboard: the graph is one stop in the Tab order — the node that last
  * had the focus (else the selected one, else the first). From there the
@@ -84,7 +84,7 @@ function nodeLabel(n: GraphNode): string {
 }
 
 export function GraphCanvas({ graph, selected, onSelect, onToggleSub, matched, follow, onMoved, onShowMore, takeFocus }: GraphCanvasProps) {
-  const { box, viewport, v, setView, move, zoom, fit, handlers, viewKey } = useCanvasView(graph, { onMoved, ignore: ".gn, .gc-tools" });
+  const { box, viewport, v, setView, move, zoom, fit, handlers, viewKey } = useCanvasView(graph, { onMoved, ignore: ".gn, .gc-tools", wheelZooms: true });
   const fitted = useRef<string | null>(null);
   /** The node the keyboard is on (it may be out of sight; it stays in the page). */
   const [focused, setFocused] = useState<string | null>(null);
