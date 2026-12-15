@@ -1,0 +1,180 @@
+{
+  "id": "github",
+  "title": "GitHub",
+  "description": "Code host, pull requests and the code host's own CI through GitHub's hosted MCP server, with a personal access token. One connector provides the codehost.* and the ci.* capabilities. Template: it is switched off and its capability map has not been checked against your server. Fill in what is marked REPLACE-ME, store the secret, then run \"Test\": the editor compares the map with the tools the server really lists and offers the fix for every name that differs.",
+  "toolsConfirmed": false,
+  "server": {
+    "name": "GitHub MCP Server (hosted)",
+    "docs": [
+      "https://github.com/github/github-mcp-server/blob/main/README.md",
+      "https://github.com/github/github-mcp-server/blob/main/docs/remote-server.md"
+    ],
+    "checked": "2026-12-13"
+  },
+  "secrets": [
+    "github"
+  ],
+  "setup": [
+    "Create a personal access token that can read and write pull requests and contents, and read Actions, for the repositories the swarm works in; store it as the secret.",
+    "If your builds run on another CI server, add that server's connector and take the ci.* rows out of this connector's capability map (and \"actions\" out of the X-MCP-Toolsets header), so agents read builds from the CI that really runs them.",
+    "The X-MCP-Toolsets header selects the tool groups the server lists; \"actions\" is not among its defaults. Add X-MCP-Readonly: true for a read-only connector.",
+    "A self-hosted or enterprise server: run the same server locally (transport stdio) with its host setting and keep the capability map."
+  ],
+  "tools": {
+    "actions_get": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "actions_list": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "actions_run_trigger": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "add_comment_to_pending_review": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "add_issue_comment": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "add_reply_to_pull_request_comment": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "create_pull_request": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "get_file_contents": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "get_job_logs": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "list_branches": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "pull_request_read": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "pull_request_review_write": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "search_code": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "search_pull_requests": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "search_repositories": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "update_pull_request": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "update_pull_request_branch": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    }
+  },
+  "connector": {
+    "kind": "codehost",
+    "provider": "github",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${secret:github}",
+        "X-MCP-Toolsets": "context,repos,issues,pull_requests,actions"
+      }
+    },
+    "capabilities": {
+      "codehost.pr.read": [
+        "pull_request_read"
+      ],
+      "codehost.pr.search": [
+        "search_pull_requests"
+      ],
+      "codehost.pr.create": [
+        "create_pull_request"
+      ],
+      "codehost.pr.update": [
+        "update_pull_request"
+      ],
+      "codehost.pr.updateBranch": [
+        "update_pull_request_branch"
+      ],
+      "codehost.pr.review": [
+        "pull_request_review_write"
+      ],
+      "codehost.pr.reviewComment": [
+        "add_comment_to_pending_review"
+      ],
+      "codehost.pr.comment": [
+        "add_issue_comment"
+      ],
+      "codehost.pr.reply": [
+        "add_reply_to_pull_request_comment"
+      ],
+      "codehost.code.read": [
+        "get_file_contents"
+      ],
+      "codehost.code.search": [
+        "search_code"
+      ],
+      "codehost.repo.search": [
+        "search_repositories"
+      ],
+      "codehost.branch.list": [
+        "list_branches"
+      ],
+      "ci.runs.read": [
+        "actions_list",
+        "actions_get"
+      ],
+      "ci.logs.read": [
+        "get_job_logs"
+      ],
+      "ci.rerun": [
+        "actions_run_trigger"
+      ],
+      "ci.runs.trigger": [
+        "actions_run_trigger"
+      ]
+    },
+    "notes": {
+      "codehost.pr.read": "One tool with a `method`: `get` (state, head and base, mergeability), `get_diff`, `get_files`, `get_commits`, `get_status` (the combined status of the head commit), `get_check_runs` (each check with its conclusion and details address), `get_reviews`, `get_review_comments` (review threads), `get_comments` (the conversation). Always `owner`, `repo`, `pullNumber`; lists page with `page` and `perPage`.",
+      "codehost.pr.search": "`query` in the host's search syntax; the prompt gives the queries to use. Results page with `page` and `perPage` (at most 100).",
+      "codehost.pr.create": "`owner`, `repo`, `title`, `head` (the branch), `base`, `body`; `draft: true` for a draft.",
+      "codehost.pr.update": "`owner`, `repo`, `pullNumber` and what changes: `title`, `body`, `base`, `state` (closed or open), `draft`, `reviewers`.",
+      "codehost.pr.updateBranch": "Merges the base into the pull request's branch on the host. Pass `expectedHeadSha` so it is refused when the branch moved meanwhile.",
+      "codehost.pr.review": "A `method`: create a pending review, submit it with an `event` (APPROVE, REQUEST_CHANGES, COMMENT) and `body`, delete a pending one, or resolve / unresolve a review thread by `threadId`. The tool's schema lists the method names.",
+      "codehost.pr.reviewComment": "Adds a line or file comment to the pending review: `path`, `line` (and `startLine` for a range), `side`, `body`. Create the pending review first, submit it after.",
+      "codehost.pr.comment": "A pull request's conversation is its issue: `issue_number` = the pull request number, `body`.",
+      "codehost.pr.reply": "`commentId` = the review comment being answered, `body`.",
+      "codehost.code.read": "`owner`, `repo`, `path` (a directory path ends with /), `ref` = a branch, tag or commit.",
+      "codehost.code.search": "`query` in the host's code-search syntax, e.g. `<text> repo:<owner>/<repo> path:src language:ts`.",
+      "codehost.repo.search": "`query` in the host's repository-search syntax, e.g. `<words> org:<org>`; `minimal_output` keeps the answer small.",
+      "codehost.branch.list": "`owner` and `repo`; page with `page` and `perPage`.",
+      "ci.runs.read": "Two tools, each with a `method`. List: `list_workflow_runs` (filter by branch, event, status or head commit in `workflow_runs_filter`), `list_workflow_jobs` with `resource_id` = the run id, `list_workflows`. Get one: `get_workflow_run`, `get_workflow_job`, `get_workflow_run_logs_url` with `resource_id`. The run id is the number in a check's details address (…/actions/runs/<run id>/job/<job id>). Page with `page` and `perPage`.",
+      "ci.logs.read": "`owner`, `repo` and either `job_id`, or `run_id` with `failed_only: true` for every failed job of a run; `return_content: true` returns the text instead of an address and `tail_lines` keeps it to the end of the log, where the failure is.",
+      "ci.rerun": "The run tool with a `method` and `run_id`: re-run only the failed jobs of a run (preferred), or the whole run. The tool's own schema lists the method names.",
+      "ci.runs.trigger": "`method: run_workflow` with `workflow_id` (the workflow's file name or id), `ref` and `inputs`. Only workflows that can be started by hand accept it."
+    }
+  }
+}

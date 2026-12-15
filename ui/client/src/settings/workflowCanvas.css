@@ -1,0 +1,800 @@
+/*
+ * Settings → Workflow, the canvas view: the bar above both views, the
+ * problems strip, the canvas with its boxes, connections, + and −, and the
+ * side panel. The ground, the zoom bar and the box of a node are the run
+ * graph's (graph/graph.css); here is what a definition adds to them.
+ */
+
+/* ---------- The bar above both views ---------- */
+.wfs-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.wfs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.wfs-template {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.wfs-history {
+  display: inline-flex;
+  gap: 2px;
+}
+.wfs-check.is-error {
+  border-color: var(--state-error);
+  color: var(--state-error-fg);
+}
+.wfs-blocked {
+  flex-basis: 100%;
+}
+.st-savebar:has(.wfs-blocked) {
+  flex-wrap: wrap;
+}
+
+/* ---------- The canvas view ---------- */
+.wfs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.wfs-problems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--state-ok);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--fs-sm);
+}
+.wfs-problems.has-errors {
+  border-left-color: var(--state-error);
+}
+.wfs-ok {
+  color: var(--color-text-muted);
+}
+.wfs-problems-title {
+  color: var(--state-error-fg);
+  font-weight: var(--fw-semibold);
+}
+.wfs-problem-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 132px;
+  overflow-y: auto;
+}
+.wfs-problem {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 3px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+}
+button.wfs-problem {
+  cursor: pointer;
+}
+button.wfs-problem:hover {
+  background: var(--color-surface-hover);
+}
+button.wfs-problem:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: -2px;
+}
+.wfs-problem-where {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--state-error);
+  border-radius: var(--radius-pill);
+  color: var(--state-error-fg);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+/* The canvas has the whole width; the panel lies over its right side while something is selected. */
+.wfs-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: clamp(460px, 70vh, 860px);
+}
+.wfs-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.wfs-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+.wfs-lines li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.wfs-foot {
+  margin: 0;
+}
+.wfs-foot .ri {
+  display: inline-flex;
+  vertical-align: -2px;
+}
+
+/* ---------- The canvas ---------- */
+.wfc {
+  min-height: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  /* Where the page brings it when a sheet opens under it: the top of what scrolls. */
+  scroll-margin-top: var(--space-2);
+}
+/* The bar stays clear of the panel that lies over the canvas, and goes on in a second line where it is narrow. */
+.wfc .gc-tools {
+  right: calc(var(--space-2) + var(--wfc-inset-right, 0px));
+  max-width: calc(100% - 2 * var(--space-2) - var(--wfc-inset-right, 0px));
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.gc-tools-sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 2px 3px;
+  background: var(--color-border);
+}
+.wfc-caption {
+  position: absolute;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.wfc-caption-1 {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.wfc-caption-2 {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+.wfc-ref {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  font-style: italic;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A box: the run graph's, coloured by what kind of step it is. */
+.wfn-agent {
+  border-left-color: var(--state-running);
+}
+.wfn-idle {
+  border-left-color: var(--state-neutral);
+  border-style: dashed;
+  border-left-style: solid;
+}
+.wfn-gate,
+.wfn-decision {
+  border-left-color: var(--state-waiting);
+}
+.wfn-question {
+  border-left-color: var(--kind-human);
+}
+.wfn-wait {
+  border-left-color: var(--state-info);
+}
+.wfn-end {
+  border-left-color: var(--state-ok);
+  background: var(--color-surface);
+}
+.wfn-job {
+  border-left-color: var(--kind-llm);
+}
+.wfn.is-quiet {
+  background: var(--color-surface);
+}
+.wfn.is-quiet .gn-title {
+  color: var(--color-text-muted);
+}
+.wfn.is-error {
+  border-color: var(--state-error);
+}
+.wfn.is-warn {
+  border-color: var(--state-warn);
+}
+.wfn.is-moving {
+  opacity: 0.45;
+}
+.wfn .gn-main {
+  touch-action: none;
+}
+.wfn-compact .gn-main {
+  padding: 2px 10px;
+}
+.wfn-compact .gn-title {
+  flex: 1;
+  font-size: var(--fs-sm);
+}
+.wfn-agent .gn-icon {
+  color: var(--state-running-fg);
+}
+.wfn-gate .gn-icon,
+.wfn-decision .gn-icon,
+.wfi-gate {
+  color: var(--state-waiting-fg);
+}
+.wfn-question .gn-icon,
+.wfi-question {
+  color: var(--kind-human);
+}
+.wfn-wait .gn-icon,
+.wfi-wait {
+  color: var(--state-info-fg);
+}
+.wfn-end .gn-icon {
+  color: var(--state-ok-fg);
+}
+.wfn-job .gn-icon {
+  color: var(--kind-llm);
+}
+.wfi-agent {
+  color: var(--state-running-fg);
+}
+.wfn-words {
+  font-family: var(--font-ui);
+}
+/* The small text of a box is a size up from the run graph's: a definition is read, not scanned. */
+.wfn .gn-kicker {
+  min-width: 2ch;
+}
+.wfn .gn-sub,
+.wfn .gn-badge {
+  font-size: var(--fs-sm);
+}
+/* How it is started, who decides, its policy: beside what it is, so the line below is the agent's alone. */
+.wfn-badges {
+  display: inline-flex;
+  flex: 0 1 auto;
+  gap: 4px;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+}
+.wfn-here {
+  border-color: var(--state-info);
+  color: var(--state-info-fg);
+}
+/* An automation's title and what starts it are sentences: two lines where one does not hold them. */
+.wfn-two {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.gn-sub:has(.wfn-two) {
+  align-items: flex-start;
+}
+.wfn-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.wfn-mark.is-ok {
+  color: var(--state-ok-fg);
+}
+.wfn-mark.is-error {
+  color: var(--state-error-fg);
+}
+.wfn-mark.is-warn {
+  color: var(--state-warn-fg);
+}
+.wfn-badge-auto {
+  border-color: var(--state-running);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-fg);
+}
+.wfn-badge-outward {
+  border-color: var(--state-warn);
+  color: var(--state-warn-fg);
+}
+.wfn-badge-paused {
+  border-color: var(--state-error);
+  color: var(--state-error-fg);
+}
+
+/* The − of a stage: at its corner, there for the pointer over the box, the keyboard on it, and the selected box. */
+.wfn-remove {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  box-shadow: var(--elev-1);
+  cursor: pointer;
+  opacity: 0;
+}
+.wfn:hover .wfn-remove,
+.wfn:focus-within .wfn-remove,
+.wfn.is-selected .wfn-remove {
+  opacity: 1;
+}
+.wfn-remove:hover:not(:disabled) {
+  border-color: var(--state-error);
+  color: var(--state-error-fg);
+}
+
+/* A connection. */
+.wfc-edges {
+  pointer-events: none;
+}
+.wfe-hit {
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.wfe-back {
+  stroke-dasharray: 7 5;
+}
+.wfe-reject {
+  stroke: var(--state-waiting);
+  stroke-dasharray: 7 5;
+}
+.wfe-answer {
+  stroke: var(--kind-human);
+  stroke-dasharray: 2 4;
+}
+.wfe-drive {
+  stroke: var(--state-running);
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+.wfe-drive.is-quiet {
+  stroke: var(--color-border-strong);
+}
+.wfa-drive path {
+  fill: var(--state-running);
+}
+.wfe.is-error {
+  stroke: var(--state-error);
+}
+.wfe.is-selected {
+  stroke: var(--color-accent-strong);
+  stroke-width: 2.5;
+}
+.wfa-next path,
+.wfa-back path,
+.wfa-chain path {
+  fill: var(--color-border-strong);
+}
+.wfa-reject path {
+  fill: var(--state-waiting);
+}
+.wfa-answer path {
+  fill: var(--kind-human);
+}
+.wfa-err path {
+  fill: var(--state-error);
+}
+.wfa-sel path {
+  fill: var(--color-accent-strong);
+}
+.wfc-edge-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0 7px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wfc-edge-reject {
+  border-color: var(--state-waiting);
+  color: var(--state-waiting-fg);
+}
+.wfc-edge-answer {
+  border-color: var(--kind-human);
+  color: var(--kind-human);
+}
+.wfc-edge-label:hover {
+  background: var(--color-surface-hover);
+}
+.wfc-edge-label.is-error {
+  border-color: var(--state-error);
+  color: var(--state-error-fg);
+}
+.wfc-edge-label.is-selected {
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-fg);
+}
+
+/* The + of a connection, of the start, of the end of a branch. */
+.wfc-plus {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  box-shadow: var(--elev-1);
+  cursor: pointer;
+  transition: transform var(--motion-fast), background-color var(--motion-fast);
+}
+.wfc-plus:hover:not(:disabled),
+.wfc-plus.is-open {
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-fg);
+}
+.wfc.is-dragging .wfc-plus {
+  border-color: var(--color-accent-strong);
+  color: var(--color-accent-fg);
+}
+.wfc-plus.is-drop {
+  transform: translate(-50%, -50%) scale(1.5);
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+}
+.wfc-plus:disabled,
+.wfn-remove:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.wfc-plus:focus-visible,
+.wfn-remove:focus-visible,
+.wfc-edge-label:focus-visible,
+.wfc-menu-item:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 1px;
+}
+.wfn-remove:focus-visible {
+  opacity: 1;
+}
+.wfc-ghost {
+  position: absolute;
+  transform: translate(14px, 14px);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* The menu of a +. */
+.wfc-menu {
+  position: fixed;
+  z-index: 75;
+  width: 220px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  box-shadow: var(--elev-2);
+  cursor: default;
+}
+.wfc-menu-title {
+  padding: 4px var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.wfc-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 5px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.wfc-menu-item:hover,
+.wfc-menu-item:focus-visible {
+  background: var(--color-surface-hover);
+}
+.wfc-menu-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.wfc-menu-text strong {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+}
+.wfc-menu-text span {
+  color: var(--color-text-muted);
+}
+.wfc-menu-more {
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-xs) var(--radius-xs);
+}
+
+/* ---------- The side panel ---------- */
+.wfp {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  width: min(400px, 46%);
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--elev-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: var(--fs-sm);
+}
+.wfp[hidden] {
+  display: none;
+}
+.wfp:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: -2px;
+}
+.wfp-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.wfp-head-text {
+  flex: 1;
+  min-width: 0;
+}
+.wfp-kicker {
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.wfp-title {
+  margin: 2px 0 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+.wfp-actions {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.wfp-add {
+  width: auto;
+  max-width: 100%;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  font-size: var(--fs-sm);
+}
+.wfp-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-5);
+}
+.wfp-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.wfp-sec + .wfp-sec {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+.wfp-sec-title {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.wfp-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.wfp-words {
+  margin: 0;
+  font-size: var(--fs-base);
+}
+.wfp-warnings {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--state-warn-fg);
+  font-size: var(--fs-sm);
+}
+.wfp-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.wfp-line {
+  display: inline-block;
+  width: 26px;
+  border-top: 2px solid var(--color-border-strong);
+}
+.wfp-line-back {
+  border-top-style: dashed;
+}
+.wfp-line-reject {
+  border-top-style: dashed;
+  border-top-color: var(--state-waiting);
+}
+.wfp-line-answer {
+  border-top-style: dotted;
+  border-top-color: var(--kind-human);
+}
+.wfp-line-drive {
+  border-top-style: dotted;
+  border-top-color: var(--state-running);
+}
+
+/* The id of a stage: what is typed is applied when the field is left. */
+.st-id-why {
+  font-size: var(--fs-xs);
+}
+.input.is-invalid {
+  border-color: var(--state-error);
+}
+
+/* An automation rule's form as a part of the panel. */
+.au-inline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.au-inline .au-panel-body {
+  flex: none;
+  padding: 0;
+  overflow: visible;
+}
+.au-inline .st-grid {
+  max-width: none;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+/*
+ * A narrow screen: the panel is a sheet from the bottom of the window —
+ * there only while something is selected, over the page instead of pushing
+ * it.
+ */
+@media (max-width: 900px) {
+  .wfs-body {
+    height: clamp(360px, 60vh, 560px);
+  }
+  /* Well under half the window (the page's own bars take the top of a narrow one): the canvas is brought to the top of what scrolls, and the selected box shows over the sheet. */
+  .wfp.is-open {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    width: auto;
+    max-height: 42vh;
+    border-width: 1px 0 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .wfp-head,
+  .wfp-body {
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
+  }
+}
+/* A canvas as narrow as a phone: the bar is one line (the scale is told by the boxes themselves). */
+@media (max-width: 480px) {
+  .wfc .gc-scale,
+  .wfc .gc-tools-sep {
+    display: none;
+  }
+  .wfc .gc-tools .btn {
+    padding: 3px 5px;
+  }
+}
+@media (hover: none) {
+  .wfn.is-selected .wfn-remove {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wfc-plus {
+    transition: none;
+  }
+  /* The + a dragged stage would drop on is told by its colour alone. */
+  .wfc-plus.is-drop {
+    transform: translate(-50%, -50%);
+  }
+}

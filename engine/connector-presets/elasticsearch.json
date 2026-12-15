@@ -1,0 +1,77 @@
+{
+  "id": "elasticsearch",
+  "title": "Elasticsearch",
+  "description": "Log search in an Elasticsearch cluster through Elastic's MCP server container. Elastic has deprecated this server in favour of the MCP endpoint built into newer versions of the stack: on those, point a blank connector at that endpoint and map the same capabilities. Template: it is switched off and its capability map has not been checked against your server. Fill in what is marked REPLACE-ME, store the secret, then run \"Test\": the editor compares the map with the tools the server really lists and offers the fix for every name that differs.",
+  "toolsConfirmed": false,
+  "server": {
+    "name": "Elasticsearch MCP server",
+    "docs": [
+      "https://github.com/elastic/mcp-server-elasticsearch/blob/main/README.md"
+    ],
+    "checked": "2026-12-13"
+  },
+  "secrets": [
+    "elasticsearch"
+  ],
+  "setup": [
+    "Needs a container runtime on this machine. The two -e arguments pass ES_URL and ES_API_KEY from the connector's environment into the container.",
+    "Create an API key that can read the log indices and store it as the secret."
+  ],
+  "tools": {
+    "esql": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/elastic/mcp-server-elasticsearch/blob/main/README.md"
+    },
+    "get_mappings": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/elastic/mcp-server-elasticsearch/blob/main/README.md"
+    },
+    "list_indices": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/elastic/mcp-server-elasticsearch/blob/main/README.md"
+    },
+    "search": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/elastic/mcp-server-elasticsearch/blob/main/README.md"
+    }
+  },
+  "connector": {
+    "kind": "observability",
+    "provider": "elasticsearch",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "ES_URL",
+        "-e",
+        "ES_API_KEY",
+        "docker.elastic.co/mcp/elasticsearch",
+        "stdio"
+      ],
+      "env": {
+        "ES_URL": "https://REPLACE-ME.example:9200",
+        "ES_API_KEY": "${secret:elasticsearch}"
+      }
+    },
+    "capabilities": {
+      "logs.query": [
+        "search",
+        "esql"
+      ],
+      "logs.schema": [
+        "list_indices",
+        "get_mappings"
+      ]
+    },
+    "notes": {
+      "logs.query": "Two ways to ask. The query is the search DSL as JSON, against an index or an index pattern (`logs-*`). Always filter on the time field and bound the size: {\"size\": 50, \"sort\": [{\"@timestamp\": \"desc\"}], \"query\": {\"bool\": {\"filter\": [{\"range\": {\"@timestamp\": {\"gte\": \"now-24h\"}}}, {\"term\": {\"level\": \"ERROR\"}}, {\"match_phrase\": {\"message\": \"<text>\"}}]}}}. Count or aggregate before you list: `\"size\": 0` with `\"aggs\": {\"by_service\": {\"terms\": {\"field\": \"service.keyword\"}}}` or a `date_histogram`. Exact-match and aggregation fields are keyword fields (often `<field>.keyword`). Page with `search_after` and the last hit's sort values, not with deep `from` offsets. Or ES|QL, one piped statement: `FROM logs-* | WHERE @timestamp > NOW() - 24 hours AND level == \"ERROR\" | STATS count = COUNT(*) BY service | SORT count DESC | LIMIT 20`.",
+      "logs.schema": "List the indices (a pattern narrows it), then read an index's mappings for its field names and types before you query."
+    }
+  }
+}

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Push guard — hand a hook over to the repository's own hook of the same name.
+#
+# Inside a swarm run git's core.hooksPath points at this directory (see
+# ../bin/git and pushGuardEnv in ui/server/runs.ts), which would otherwise
+# switch the repository's own hooks off. Every hook name git may look for has a
+# stub here that calls: own-hook <hook-name> <the hook's arguments>
+#
+# The repository's own hooks directory is what git resolves without the
+# guard's override: its configured core.hooksPath (husky and the like), else
+# <git-dir>/hooks. Stdin and the exit code pass straight through.
+name="${1:-}"
+[ -n "$name" ] || exit 0
+shift
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P)"
+dir="$(unset GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT; git rev-parse --git-path hooks 2>/dev/null)" || exit 0
+[ -n "$dir" ] && [ -f "$dir/$name" ] && [ -x "$dir/$name" ] || exit 0
+# Never this directory again (the guard installed as the repository's hooks path).
+[ "$dir/$name" -ef "$here/$name" ] && exit 0
+exec "$dir/$name" "$@"

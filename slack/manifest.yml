@@ -1,0 +1,39 @@
+# Swarm Slack app — paste at https://api.slack.com/apps → Create New App → From an app manifest.
+# Socket Mode: the bot opens an OUTBOUND WebSocket to Slack; no public URL, no request URLs.
+# After creating it, add an App-Level Token with the `connections:write` scope
+# (Basic Information → App-Level Tokens) — that's SLACK_APP_TOKEN (xapp-…).
+display_information:
+  name: Swarm
+  description: Run your agent swarm from Slack — approvals, answers, PR fixes and code reviews.
+  background_color: "#1d2733"
+features:
+  bot_user:
+    display_name: Swarm
+    always_online: false
+  app_home:
+    home_tab_enabled: true
+    messages_tab_enabled: true
+    # Lets you run /swarm from inside the app's DM (plain messages are ignored).
+    messages_tab_read_only_enabled: false
+  slash_commands:
+    - command: /swarm
+      description: Run the swarm (status, inbox, prs, reviews, …)
+      usage_hint: "help | status | inbox | prs | reviews | review <repo#n> | trigger <KEY> | refresh | mute [1h|4h|off] | automation [pause|resume]"
+      should_escape: false
+oauth_config:
+  scopes:
+    bot:
+      - chat:write
+      - im:write
+      - commands
+      - users:read
+      - users:read.email
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_home_opened
+  interactivity:
+    is_enabled: true
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  token_rotation_enabled: false

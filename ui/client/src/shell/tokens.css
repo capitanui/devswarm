@@ -1,0 +1,250 @@
+/*
+ * Design tokens. Every colour, size and shadow the UI uses is named here;
+ * component style sheets refer to the names, never to a value.
+ *
+ *   scale tokens     type, spacing, radius, motion, layout — the same in every theme
+ *   semantic colour  surface, text, border, accent, state, kind — per theme
+ *
+ * The theme is the `data-theme` attribute of <html> ("light" or "dark"),
+ * set by shell/theme.ts from the stored choice, or from the system setting
+ * when the choice is "system" (the default).
+ *
+ * State and kind colours are never the only signal: each is shown with an
+ * icon or a label. The `-fg` variants are for text and pass WCAG AA (4.5:1)
+ * on every surface of their theme; the plain variants are for marks (dots,
+ * bars, borders) and pass 3:1. tests/ui/tokens.test.ts checks both themes.
+ *
+ * The names at the end (--bg, --text, --accent …) are the ones the screens
+ * written before the tokens use; they point at the semantic tokens, so those
+ * screens follow the theme too.
+ */
+:root {
+  /* Type scale */
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-base: 14px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
+  --lh-tight: 1.25;
+  --lh-base: 1.5;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Radius */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+
+  /* Layout */
+  --nav-width: 232px;
+  --nav-width-collapsed: 56px;
+  --strip-height: 40px;
+
+  font-family: var(--font-ui);
+}
+
+/* Density (Settings → Appearance): compact tightens the spacing and the type scale a step. */
+:root[data-density="compact"] {
+  --fs-xs: 10px;
+  --fs-sm: 11px;
+  --fs-base: 13px;
+  --fs-md: 14px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --fs-2xl: 21px;
+  --lh-base: 1.4;
+  --space-1: 3px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --space-7: 32px;
+}
+
+/* Light: the warm paper palette the UI has always had. */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-bg: #f1e9d9;
+  --color-surface: #f7f1e4;
+  --color-surface-raised: #fbf7ee;
+  --color-surface-hover: #f3ebd9;
+  --color-surface-sunken: #ebe2cd;
+
+  --color-text: #34302a;
+  --color-text-muted: #645c4f;
+  --color-text-faint: #6c6455;
+
+  --color-border: #e3d8c0;
+  --color-border-strong: #ccbc99;
+
+  --color-accent: #2f8f83;
+  --color-accent-strong: #1f7168;
+  --color-accent-soft: #d4e7e3;
+  --color-accent-fg: #1a655d;
+  --color-on-accent: #ffffff;
+  --color-on-bright: #1a1200;
+
+  --state-ok: #398f4f;
+  --state-ok-fg: #2a7240;
+  --state-warn: #b0760d;
+  --state-warn-fg: #85580d;
+  --state-error: #c0503f;
+  --state-error-fg: #a93526;
+  --state-info: #3a78bd;
+  --state-info-fg: #215c9e;
+  --state-neutral: #8a816e;
+  --state-neutral-fg: #645c4f;
+  --state-running: #2f8f83;
+  --state-running-fg: #1a655d;
+  --state-waiting: #7b6bc4;
+  --state-waiting-fg: #5846a8;
+
+  --kind-llm: #215c9e;
+  --kind-tool: #1a655d;
+  --kind-subagent: #6c3fa0;
+  --kind-human: #85580d;
+  --kind-annotation: #645c4f;
+  --kind-run: #34302a;
+
+  /* Chart series: categorical hues for marks on a surface, never for text. */
+  --series-1: #2a78d6;
+  --series-2: #d95926;
+  --series-3: #168f65;
+
+  --shadow-rgb: 90 70 35;
+  --elev-1: 0 1px 2px rgb(var(--shadow-rgb) / 0.08);
+  --elev-2: 0 4px 14px rgb(var(--shadow-rgb) / 0.12);
+  --elev-3: 0 10px 30px rgb(var(--shadow-rgb) / 0.16);
+  --overlay: rgb(52 44 28 / 0.45);
+  --focus-ring: 0 0 0 2px var(--color-surface-raised), 0 0 0 4px var(--color-accent-strong);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #1a1814;
+  --color-surface: #211e19;
+  --color-surface-raised: #29251f;
+  --color-surface-hover: #322d26;
+  --color-surface-sunken: #131210;
+
+  --color-text: #ece5d6;
+  --color-text-muted: #b9b09e;
+  --color-text-faint: #a39a88;
+
+  --color-border: #3a352c;
+  --color-border-strong: #5d5546;
+
+  --color-accent: #4fb3a5;
+  --color-accent-strong: #4fb3a5;
+  --color-accent-soft: #1f3b37;
+  --color-accent-fg: #72cdc0;
+  --color-on-accent: #0b1f1c;
+  --color-on-bright: #1a1200;
+
+  --state-ok: #56b870;
+  --state-ok-fg: #7bd391;
+  --state-warn: #d9a23a;
+  --state-warn-fg: #e5b964;
+  --state-error: #e0705f;
+  --state-error-fg: #f39484;
+  --state-info: #5b9bd9;
+  --state-info-fg: #8bbcec;
+  --state-neutral: #8c8474;
+  --state-neutral-fg: #b9b09e;
+  --state-running: #4fb3a5;
+  --state-running-fg: #72cdc0;
+  --state-waiting: #9a8be0;
+  --state-waiting-fg: #b9aef0;
+
+  --kind-llm: #8bbcec;
+  --kind-tool: #72cdc0;
+  --kind-subagent: #c9a4ec;
+  --kind-human: #e5b964;
+  --kind-annotation: #b9b09e;
+  --kind-run: #ece5d6;
+
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+
+  --shadow-rgb: 0 0 0;
+  --elev-1: 0 1px 2px rgb(var(--shadow-rgb) / 0.4);
+  --elev-2: 0 4px 14px rgb(var(--shadow-rgb) / 0.45);
+  --elev-3: 0 10px 30px rgb(var(--shadow-rgb) / 0.55);
+  --overlay: rgb(0 0 0 / 0.6);
+  --focus-ring: 0 0 0 2px var(--color-surface-raised), 0 0 0 4px var(--color-accent-strong);
+}
+
+/* The names the earlier screens use. */
+:root {
+  --bg: var(--color-bg);
+  --bg-elev: var(--color-surface);
+  --bg-card: var(--color-surface-raised);
+  --bg-card-hover: var(--color-surface-hover);
+  --border: var(--color-border);
+  --border-strong: var(--color-border-strong);
+  --text: var(--color-text);
+  --text-dim: var(--color-text-muted);
+  --text-faint: var(--color-text-faint);
+
+  --accent: var(--color-accent);
+  --accent-soft: var(--color-accent-soft);
+
+  --needs: var(--state-warn);
+  --progress: var(--state-running);
+  --discovered: var(--state-neutral);
+  --done: var(--state-ok);
+  --failed: var(--state-error);
+  --ok: var(--state-ok);
+  --warn: var(--state-warn);
+  --bad: var(--state-error);
+
+  --code-bg: var(--color-surface-sunken);
+  --tone-accent: var(--color-accent-fg);
+  --tone-tool: var(--kind-tool);
+  --tone-warn-fg: var(--state-warn-fg);
+  --tone-done-fg: var(--state-ok-fg);
+  --tone-bad-fg: var(--state-error-fg);
+  --tone-hunk-fg: var(--state-info-fg);
+  --btn-primary-fg: var(--color-on-accent);
+
+  --shadow: var(--elev-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

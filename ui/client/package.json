@@ -1,0 +1,25 @@
+{
+  "name": "swarm-ui-client",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "predev": "tsx ../../scripts/gen-pack-registry.ts --quiet",
+    "dev": "vite",
+    "prebuild": "tsx ../../scripts/gen-pack-registry.ts --quiet",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "marked": "18.4.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "^5.6.3",
+    "vite": "8.4.3"
+  }
+}

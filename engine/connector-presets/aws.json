@@ -1,0 +1,56 @@
+{
+  "id": "aws",
+  "title": "AWS (account, read-only)",
+  "description": "Cloud account: the state and configuration of resources through read-only calls of the provider's API, with AWS Labs' API MCP server. Credentials come from a named profile of this machine's AWS configuration, never from this file. For logs and metrics add the CloudWatch preset. Template: it is switched off and its capability map has not been checked against your server. Fill in what is marked REPLACE-ME, store the secret, then run \"Test\": the editor compares the map with the tools the server really lists and offers the fix for every name that differs.",
+  "toolsConfirmed": false,
+  "server": {
+    "name": "AWS API MCP Server (AWS Labs)",
+    "docs": [
+      "https://awslabs.github.io/mcp/servers/aws-api-mcp-server"
+    ],
+    "checked": "2026-12-13"
+  },
+  "secrets": [],
+  "setup": [
+    "Install uv (it provides uvx) and configure a profile for a role with read-only permissions; put its name and the region in the environment.",
+    "READ_OPERATIONS_ONLY=true makes the server refuse anything that changes the account; the role's own permissions are still the real limit.",
+    "AWS describes this server as superseded by its newer hosted MCP server; the tool names of that one differ — the test will show them."
+  ],
+  "tools": {
+    "call_aws": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://awslabs.github.io/mcp/servers/aws-api-mcp-server"
+    },
+    "suggest_aws_commands": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://awslabs.github.io/mcp/servers/aws-api-mcp-server"
+    }
+  },
+  "connector": {
+    "kind": "cloud",
+    "provider": "aws",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "stdio",
+      "command": "uvx",
+      "args": [
+        "awslabs.aws-api-mcp-server@latest"
+      ],
+      "env": {
+        "AWS_REGION": "REPLACE-ME",
+        "AWS_API_MCP_PROFILE_NAME": "REPLACE-ME",
+        "READ_OPERATIONS_ONLY": "true"
+      }
+    },
+    "capabilities": {
+      "cloud.resources.read": [
+        "call_aws",
+        "suggest_aws_commands"
+      ]
+    },
+    "notes": {
+      "cloud.resources.read": "One tool runs a command of the provider's command-line interface, written out in full: `aws ecs describe-services --cluster <c> --services <s> --region <r>`, `aws lambda get-function-configuration --function-name <f>`, `aws rds describe-db-instances`. Only read operations run here (describe-, get-, list-): anything else is refused. Name the region; narrow the answer with `--query` (a JMESPath expression) and `--max-items`, and continue a cut-off list with the `--starting-token` the answer gives. When unsure of a command, ask the suggestion tool in plain words first."
+    }
+  }
+}

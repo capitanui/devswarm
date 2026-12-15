@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Push guard — a `git` wrapper placed first on PATH for every swarm run
+# (ui/server/runs.ts), so the rules of scripts/guard-bash.sh hold whatever the
+# agent harness is: no Claude Code hook is needed.
+#
+# Outside a swarm run (SWARM_RUN_ID unset) and for every subcommand other
+# than `push` it is transparent: it execs the real git with the same arguments.
+#
+# For `git push` inside a run it refuses
+#   - a plain force push: --force / -f / a "+refspec" / --mirror
+#     (--force-with-lease is the way to rewrite a feature branch);
+#   - --no-verify, which would skip the pre-push check below;
+# and runs the push with the guard's pre-push hook (../hooks/pre-push), which
+# sees the refs actually being updated and refuses a push to the default
+# branch — also when no refspec is on the command line — and a forced rewrite
+# of a branch that moved since it was last fetched. The repository's own
+# pre-push hook, if any, still runs afterwards.
+#
+# This wrapper is the first layer only: it gives the clear refusal for what is
+# visible on the command line. It is NOT what the guard rests on — a login
+# shell may reorder PATH (macOS path_helper puts /usr/bin first) and an alias
+# or a configured refspec never shows in the arguments. The layer that holds in
+# those cases is the pre-push hook, which every run gets through its
+# environment (core.hooksPath via GIT_CONFIG_*, see pushGuardEnv in
+# ui/server/runs.ts) whichever `git` binary is found.
+#
+# Limits: it guards against mistakes, not against an agent that deliberately
+# overrides core.hooksPath or clears its environment.
+
+self="${BASH_SOURCE[0]}"
+case "$self" in */*) self_dir="${self%/*}" ;; *) self_dir="." ;; esac
+self_dir="$(cd "$self_dir" 2>/dev/null && pwd -P)"
+if [ -z "$self_dir" ]; then
+  echo "push guard: cannot resolve its own directory" >&2
+  exit 127
+fi
+
+# The real git: the first one on PATH that is not this wrapper.
+real=""
+IFS=: read -r -a path_dirs <<<"${PATH:-}"
+for d in "${path_dirs[@]}"; do
+  [ -n "$d" ] || continue
+  resolved="$(cd "$d" 2>/dev/null && pwd -P)" || continue
+  [ "$resolved" = "$self_dir" ] && continue
+  # Never this file under another name or path (a symlinked directory, a copy of PATH's entry).
+  [ "$d/git" -ef "$self" ] && continue
+  if [ -f "$d/git" ] && [ -x "$d/git" ]; then
+    real="$d/git"
+    break
+  fi
+done
+if [ -z "$real" ]; then
+  echo "push guard: no git found on PATH besides the guard itself" >&2
+  exit 127
+fi
+
+# SWARM_RUN_ID marks a swarm run.
+[ -n "${SWARM_RUN_ID:-}" ] || exec "$real" "$@"
+
+# Split the arguments into git's global options and the subcommand with its own.
+globals=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -C | -c | --git-dir | --work-tree | --namespace | --super-prefix | --config-env)
+      globals+=("$1")
+      shift
+      [ $# -gt 0 ] && globals+=("$1") && shift
+      ;;
+    -*)
+      globals+=("$1")
+      shift
+      ;;
+    *) break ;;
+  esac
+done
+
+if [ "${1:-}" != "push" ]; then
+  exec "$real" "${globals[@]}" "$@"
+fi
+shift # drop "push"
+
+deny() {
+  echo "Blocked by the swarm push guard: $1. Push only the feature branch, with --force-with-lease if a rewrite is needed." >&2
+  exit 1
+}
+
+for arg in "$@"; do
+  case "$arg" in
+    --) break ;;
+    --force-with-lease | --force-with-lease=* | --force-if-includes | --no-force-with-lease | --no-force-if-includes | --no-force) ;;
+    --force | --mirror) deny "force push without --force-with-lease" ;;
+    --no-verify) deny "--no-verify skips the push checks" ;;
+    --*) ;;
+    -*f*) deny "force push without --force-with-lease" ;;
+    +*) deny "force push without --force-with-lease" ;;
+  esac
+done
+# After "--" only repository and refspecs follow.
+seen_dashes=0
+for arg in "$@"; do
+  if [ "$seen_dashes" = 1 ]; then
+    case "$arg" in +*) deny "force push without --force-with-lease" ;; esac
+  fi
+  [ "$arg" = "--" ] && seen_dashes=1
+done
+
+hooks_dir="$(cd "$self_dir/../hooks" && pwd -P)"
+exec "$real" "${globals[@]}" -c "core.hooksPath=$hooks_dir" push "$@"

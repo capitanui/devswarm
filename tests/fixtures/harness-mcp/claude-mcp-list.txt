@@ -1,0 +1,11 @@
+Checking MCP server health…
+
+claude.ai Docs: https://docs-account.example.test/v1/pages/mcp - ✔ Connected
+claude.ai Tracker: https://tracker-account.example.test/v2/mcp - ! Needs authentication
+claude.ai Broken: https://broken.example.test/mcp - ✘ Failed to connect — HTTP 502: Error POSTing to endpoint: {"title":"Error 502: Bad gateway","status":502,"instance":"a69e62715c316354a69e62715c316354","tim…
+plugin:tools:browser: npx -y browser-mcp@latest --headless=true --isolated=true - - Not checked (folder not trusted; run `claude` here)
+project-docs: https://docs.example.test/mcp (HTTP) - ⏸ Pending approval
+team tracker: https://tracker.example.test/mcp?api_key=fixture-query-key-0123456789abcdef&workspace=acme (HTTP) - ✔ Connected
+code-host: https://code.example.test/mcp (HTTP) - ! Needs authentication
+signed-in: https://user:fixture-url-password@sse.example.test/events (SSE) - ✔ Connected
+local-tool: npx -y local-tool-mcp --token fixture-arg-token-0123456789abcdef --verbose - ✔ Connected

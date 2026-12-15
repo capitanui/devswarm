@@ -1,0 +1,44 @@
+{
+  "name": "swarm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A development agent swarm: takes tracker issues through analysis, implementation, review, testing and release, with a human gate after analysis and an interactive UI. Tracker, code host, harness and services are configured; nothing company-specific is built in.",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "postinstall": "tsx scripts/gen-pack-registry.ts --quiet",
+    "preengine": "tsx scripts/gen-pack-registry.ts --quiet",
+    "engine": "tsx engine/cli.ts",
+    "preui:server": "tsx scripts/gen-pack-registry.ts --quiet",
+    "ui:server": "SWARM_DATA_DIR=\"${SWARM_DATA_DIR:-${SWARM_ROOT:-$PWD}}\" npm --prefix ui/server run dev",
+    "preui:client": "tsx scripts/gen-pack-registry.ts --quiet",
+    "ui:client": "npm --prefix ui/client run dev",
+    "ui": "echo 'Use `npm start` to launch everything (backend, frontend, Slack bot), or run `npm run ui:server` and `npm run ui:client` in two terminals' && exit 1",
+    "start": "./scripts/start.sh",
+    "dev": "./scripts/start.sh",
+    "pretick": "tsx scripts/gen-pack-registry.ts --quiet",
+    "tick": "tsx scripts/tick.ts",
+    "pretypecheck": "tsx scripts/gen-pack-registry.ts --quiet",
+    "typecheck": "tsc --noEmit",
+    "pretest": "tsx scripts/gen-pack-registry.ts --quiet",
+    "test": "tsc --noEmit -p tests && tsc --noEmit -p tests/ui && npm run --silent test:core && npm run --silent test:packs && npm run --silent test:e2e",
+    "pretest:e2e": "tsx scripts/gen-pack-registry.ts --quiet",
+    "test:e2e": "tsx tests/e2e.test.ts && tsx tests/fresh-clone.test.ts",
+    "preslack": "tsx scripts/gen-pack-registry.ts --quiet",
+    "slack": "tsx slack/index.ts",
+    "slack:selftest": "tsx slack/selftest.ts",
+    "pretest:core": "tsx scripts/gen-pack-registry.ts --quiet",
+    "test:core": "tsx tests/codex.test.ts && tsx tests/harness-select.test.ts && tsx tests/trace.test.ts && tsx --tsconfig tests/ui/tsconfig.json tests/ui/shell.test.ts && tsx --tsconfig tests/ui/tsconfig.json tests/ui/browser.test.ts && tsx --tsconfig tests/ui/tsconfig.json tests/ui/run.test.ts && tsx --tsconfig tests/ui/tsconfig.json tests/ui/tokens.test.ts && tsx --tsconfig tests/ui/tsconfig.json tests/ui/work.test.ts && tsx --tsconfig tests/ui/tsconfig.json tests/ui/steer.test.ts && tsx --tsconfig tests/ui/tsconfig.json tests/ui/slack.test.ts && tsx --tsconfig tests/ui/tsconfig.json tests/ui/automation.test.ts && tsx --tsconfig tests/ui/tsconfig.json tests/ui/workflow-canvas.test.ts && tsx tests/inbox.test.ts && tsx tests/automation.test.ts && tsx tests/automation-server.test.ts && tsx tests/config.test.ts && tsx tests/dispatch.test.ts && tsx tests/push-guard.test.ts && tsx tests/connectors.test.ts && tsx tests/harness-connectors.test.ts && tsx tests/mcp-client.test.ts && tsx tests/agents.test.ts && tsx tests/launch-gate.test.ts && tsx tests/agents-lint.test.ts && tsx tests/tracker-codehost.test.ts && tsx tests/presets.test.ts && tsx tests/lifecycle.test.ts && tsx tests/workflow.test.ts && tsx tests/neutral-lint.test.ts && tsx tests/modules.test.ts && tsx tests/settings.test.ts && tsx tests/review-variant.test.ts && tsx tests/slack.test.ts && tsx tests/isolation.test.ts && tsx tests/no-pack-build.test.ts && tsx tests/example-pack.test.ts && tsx tests/pack-install.test.ts && tsx slack/selftest.ts --offline",
+    "pretest:packs": "tsx scripts/gen-pack-registry.ts --quiet",
+    "test:packs": "tsx scripts/run-pack-tests.ts",
+    "packs:registry": "tsx scripts/gen-pack-registry.ts",
+    "autostart": "tsx scripts/autostart.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,5 @@
+{"type":"swarm.run","harness":"codex","model":"test-model","price":{"input":2,"cachedInput":0.5,"output":10},"fixture":"FIXTURE built by hand from the documented `codex exec --json` event schema. It was NOT captured from a real run."}
+{"type":"thread.started","thread_id":"0199a213-81c0-7800-8aa1-bbab2a035a53"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"Starting."}}
+{"type":"turn.failed","error":{"message":"The request was rejected: the output schema is not valid"}}

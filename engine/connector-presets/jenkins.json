@@ -1,0 +1,101 @@
+{
+  "id": "jenkins",
+  "title": "Jenkins",
+  "description": "CI server: jobs, builds, test results and build logs through the MCP Server plugin installed on the Jenkins controller itself. Template: it is switched off and its capability map has not been checked against your server. Fill in what is marked REPLACE-ME, store the secret, then run \"Test\": the editor compares the map with the tools the server really lists and offers the fix for every name that differs.",
+  "toolsConfirmed": false,
+  "server": {
+    "name": "Jenkins MCP Server plugin",
+    "docs": [
+      "https://github.com/jenkinsci/mcp-server-plugin/blob/main/README.md"
+    ],
+    "checked": "2026-12-13"
+  },
+  "secrets": [
+    "jenkins"
+  ],
+  "setup": [
+    "Install the MCP Server plugin on the controller and put the controller's address in the URL (it ends in /mcp-server/mcp).",
+    "Create an API token for a Jenkins user that may read the jobs (and build them, to re-run). The secret is the base64 of <user>:<token> — on a shell: printf '%s' '<user>:<token>' | base64 — because the server expects HTTP Basic authentication."
+  ],
+  "tools": {
+    "findJobsWithScmUrl": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/jenkinsci/mcp-server-plugin/blob/main/README.md"
+    },
+    "getBuild": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/jenkinsci/mcp-server-plugin/blob/main/README.md"
+    },
+    "getBuildLog": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/jenkinsci/mcp-server-plugin/blob/main/README.md"
+    },
+    "getBuildScm": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/jenkinsci/mcp-server-plugin/blob/main/README.md"
+    },
+    "getJob": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/jenkinsci/mcp-server-plugin/blob/main/README.md"
+    },
+    "getJobs": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/jenkinsci/mcp-server-plugin/blob/main/README.md"
+    },
+    "getTestResults": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/jenkinsci/mcp-server-plugin/blob/main/README.md"
+    },
+    "rebuildBuild": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/jenkinsci/mcp-server-plugin/blob/main/README.md"
+    },
+    "searchBuildLog": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/jenkinsci/mcp-server-plugin/blob/main/README.md"
+    },
+    "triggerBuild": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/jenkinsci/mcp-server-plugin/blob/main/README.md"
+    }
+  },
+  "connector": {
+    "kind": "ci",
+    "provider": "jenkins",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "http",
+      "url": "https://REPLACE-ME.example/mcp-server/mcp",
+      "headers": {
+        "Authorization": "Basic ${secret:jenkins}"
+      }
+    },
+    "capabilities": {
+      "ci.runs.read": [
+        "getJobs",
+        "getJob",
+        "getBuild",
+        "findJobsWithScmUrl",
+        "getBuildScm",
+        "getTestResults"
+      ],
+      "ci.logs.read": [
+        "getBuildLog",
+        "searchBuildLog"
+      ],
+      "ci.rerun": [
+        "rebuildBuild"
+      ],
+      "ci.runs.trigger": [
+        "triggerBuild"
+      ]
+    },
+    "notes": {
+      "ci.runs.read": "A job is named by its full path (folder/job, and folder/job/branch for a multibranch pipeline — the branch name is URL-encoded when it has a slash). Find the job that builds a repository with the SCM-address lookup (the repository's git URL). A job lists its last builds; a build is read by job path and build number, or the last build when no number is given — its result is SUCCESS, FAILURE, UNSTABLE, ABORTED, or empty while it runs. The build's SCM tool says which commit it built: match it to the pull request's head commit. The test-results tool takes `onlyFailingTests: true`. The job list is paged.",
+      "ci.logs.read": "The log tool pages with `skip` and `limit` and returns `nextCursor`, `totalLines` and `hasMoreContent`: read the end of the log first (the failure is there). The search tool finds lines by `pattern` (`useRegex`, `maxMatches`) — search for ERROR, FAILED or the failing test's name instead of reading a long log through.",
+      "ci.rerun": "Runs a build again with the same parameters: the job and `buildNumber` (the last build when left out).",
+      "ci.runs.trigger": "`jobFullName` and optional `parameters`. The answer is a queue item, not yet a build."
+    }
+  }
+}

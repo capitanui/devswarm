@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Push guard — pre-push hook. Inside a swarm run (SWARM_RUN_ID set) it
+# refuses a push that
+#   - updates or deletes the remote's default branch. Git gives the hook the
+#     refs really being pushed, so this also covers `git push` with no refspec
+#     while the default branch is checked out;
+#   - rewrites a remote ref (a non-fast-forward update) that is not where this
+#     checkout last saw it — i.e. a force push that would drop commits nobody
+#     here has fetched. That is the check --force-with-lease makes, enforced
+#     whatever the command line was: `--force`, a "+refspec", an alias, a
+#     configured `remote.<name>.push = +…`. (Git itself rejects a non-forced
+#     non-fast-forward before the hook runs, so a rewrite seen here was forced.)
+#
+# Three ways it runs:
+#   - for every git command of a swarm run, whatever `git` binary the agent's
+#     shell finds: the run's environment sets core.hooksPath to this directory
+#     (GIT_CONFIG_COUNT/KEY/VALUE, see pushGuardEnv in ui/server/runs.ts). This
+#     does not depend on PATH, so a login shell that reorders PATH keeps it;
+#   - through the `git` wrapper (../bin/git), which also points core.hooksPath
+#     here for the push;
+#   - installed into a repository as .git/hooks/pre-push
+#     (scripts/push-guard/install.sh), for runs the swarm does not start.
+# In each case the repository's own pre-push hook still runs afterwards.
+#
+# Protected branches: main, master, the remote's HEAD branch, and the names in
+# SWARM_PROTECTED_BRANCHES (space or comma separated; the server passes the
+# configured projects[].defaultBranch values).
+
+remote="${1:-}"
+input="$(cat)"
+
+deny() {
+  echo "Blocked by the swarm push guard: $1. Push only the feature branch, with --force-with-lease if a rewrite is needed." >&2
+  exit 1
+}
+
+run_id="${SWARM_RUN_ID:-}"
+extra_branches="${SWARM_PROTECTED_BRANCHES:-}"
+if [ -n "$run_id" ]; then
+  protected="main master ${extra_branches//,/ }"
+  head="$(git symbolic-ref --quiet --short "refs/remotes/$remote/HEAD" 2>/dev/null || true)"
+  [ -n "$head" ] && protected="$protected ${head#"$remote"/}"
+  while read -r _local_ref local_sha remote_ref remote_sha; do
+    [ -n "$remote_ref" ] || continue
+    for b in $protected; do
+      [ "$remote_ref" = "refs/heads/$b" ] && deny "push to the default branch '$b'"
+    done
+    # Creating or deleting a ref rewrites nothing.
+    case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+    case "$remote_sha" in *[!0]*) ;; *) continue ;; esac
+    git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null && continue
+    known=""
+    case "$remote_ref" in
+      refs/heads/*) known="$(git rev-parse --verify --quiet "refs/remotes/$remote/${remote_ref#refs/heads/}^{commit}" 2>/dev/null || true)" ;;
+    esac
+    if [ "$known" != "$remote_sha" ]; then
+      deny "force push over commits this checkout has not fetched — ${remote_ref#refs/heads/} on '$remote' is not where it was last fetched (fetch and integrate first)"
+    fi
+  done <<<"$input"
+fi
+
+# Hand over to the repository's own pre-push hook: the one git would run
+# without the guard's core.hooksPath override.
+orig="$(unset GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT; git rev-parse --git-path hooks 2>/dev/null || true)"
+if [ -n "$orig" ] && [ -f "$orig/pre-push" ] && [ -x "$orig/pre-push" ] && [ ! "$orig/pre-push" -ef "${BASH_SOURCE[0]}" ]; then
+  printf '%s\n' "$input" | "$orig/pre-push" "$@"
+  exit $?
+fi
+exit 0

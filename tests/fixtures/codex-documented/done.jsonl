@@ -1,0 +1,16 @@
+{"type":"swarm.run","harness":"codex","model":"test-model","price":{"input":2,"cachedInput":0.5,"output":10},"fixture":"FIXTURE built by hand from the documented `codex exec --json` event schema. It was NOT captured from a real run."}
+{"type":"thread.started","thread_id":"0199a213-81c0-7800-8aa1-bbab2a035a53"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"bash -lc ls","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"bash -lc ls","aggregated_output":"docs\nsdk\n","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_2","type":"reasoning","text":"Look at the issue first."}}
+{"type":"item.started","item":{"id":"item_3","type":"mcp_tool_call","server":"gateway","tool":"tracker_get_issue","arguments":{"id":"DEMO-1"},"result":null,"error":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_3","type":"mcp_tool_call","server":"gateway","tool":"tracker_get_issue","arguments":{"id":"DEMO-1"},"result":{"content":[{"type":"text","text":"DEMO-1: Fix the login page"}],"structured_content":null},"error":null,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_4","type":"file_change","changes":[{"path":"src/a.ts","kind":"update"},{"path":"src/b.ts","kind":"add"}],"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_5","type":"mcp_tool_call","server":"gateway","tool":"tracker_get_issue","arguments":{"id":"NOPE-1"},"result":null,"error":{"message":"issue not found"},"status":"failed"}}
+{"type":"item.completed","item":{"id":"item_6","type":"command_execution","command":"npm test","aggregated_output":"1 failing","exit_code":1,"status":"failed"}}
+{"type":"item.updated","item":{"id":"item_7","type":"todo_list","items":[{"text":"read the issue","completed":true}]}}
+{"type":"item.completed","item":{"id":"item_8","type":"web_search","call_id":"ws_1","query":"node stdin end"}}
+{"type":"item.completed","item":{"id":"item_9","type":"error","message":"tool output was truncated","severity":"warning"}}
+{"type":"item.completed","item":{"id":"item_10","type":"agent_message","text":"Repo contains docs, sdk."}}
+{"type":"turn.completed","usage":{"input_tokens":24763,"cached_input_tokens":24448,"output_tokens":122,"reasoning_output_tokens":64}}

@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "project-docs": { "type": "http", "url": "${DOCS_URL:-https://docs.example.test}/mcp", "headers": { "X-Api-Key": "${DOCS_KEY}" } },
+    "shadowed": { "type": "http", "url": "https://project-scope.example.test/mcp" },
+    "socket": { "type": "ws", "url": "wss://socket.example.test/mcp" }
+  }
+}

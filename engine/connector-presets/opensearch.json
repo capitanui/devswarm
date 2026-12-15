@@ -1,0 +1,70 @@
+{
+  "id": "opensearch",
+  "title": "OpenSearch",
+  "description": "Log search in an OpenSearch cluster through the OpenSearch project's own MCP server, started as a local program. Template: it is switched off and its capability map has not been checked against your server. Fill in what is marked REPLACE-ME, store the secret, then run \"Test\": the editor compares the map with the tools the server really lists and offers the fix for every name that differs.",
+  "toolsConfirmed": false,
+  "server": {
+    "name": "OpenSearch MCP server (opensearch-mcp-server-py)",
+    "docs": [
+      "https://github.com/opensearch-project/opensearch-mcp-server-py/blob/main/README.md"
+    ],
+    "checked": "2026-12-13"
+  },
+  "secrets": [
+    "opensearch"
+  ],
+  "setup": [
+    "Install uv (it provides uvx).",
+    "Basic authentication: a read-only user in OPENSEARCH_USERNAME and its password as the secret. For a cluster in a cloud account that signs requests instead, replace both with the region and profile variables the server's documentation names."
+  ],
+  "tools": {
+    "CountTool": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/opensearch-project/opensearch-mcp-server-py/blob/main/README.md"
+    },
+    "IndexMappingTool": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/opensearch-project/opensearch-mcp-server-py/blob/main/README.md"
+    },
+    "ListIndexTool": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/opensearch-project/opensearch-mcp-server-py/blob/main/README.md"
+    },
+    "SearchIndexTool": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/opensearch-project/opensearch-mcp-server-py/blob/main/README.md"
+    }
+  },
+  "connector": {
+    "kind": "observability",
+    "provider": "opensearch",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "stdio",
+      "command": "uvx",
+      "args": [
+        "opensearch-mcp-server-py"
+      ],
+      "env": {
+        "OPENSEARCH_URL": "https://REPLACE-ME.example:9200",
+        "OPENSEARCH_USERNAME": "REPLACE-ME",
+        "OPENSEARCH_PASSWORD": "${secret:opensearch}"
+      }
+    },
+    "capabilities": {
+      "logs.query": [
+        "SearchIndexTool",
+        "CountTool"
+      ],
+      "logs.schema": [
+        "ListIndexTool",
+        "IndexMappingTool"
+      ]
+    },
+    "notes": {
+      "logs.query": "The search tool takes `index` and `query_dsl`; the count tool takes `index` and a query `body`. The query is the search DSL as JSON, against an index or an index pattern (`logs-*`). Always filter on the time field and bound the size: {\"size\": 50, \"sort\": [{\"@timestamp\": \"desc\"}], \"query\": {\"bool\": {\"filter\": [{\"range\": {\"@timestamp\": {\"gte\": \"now-24h\"}}}, {\"term\": {\"level\": \"ERROR\"}}, {\"match_phrase\": {\"message\": \"<text>\"}}]}}}. Count or aggregate before you list: `\"size\": 0` with `\"aggs\": {\"by_service\": {\"terms\": {\"field\": \"service.keyword\"}}}` or a `date_histogram`. Exact-match and aggregation fields are keyword fields (often `<field>.keyword`). Page with `search_after` and the last hit's sort values, not with deep `from` offsets.",
+      "logs.schema": "List the indices (a pattern narrows it), then read one index's mapping for its field names and types before you query — the time field and which fields are keyword fields differ per index."
+    }
+  }
+}

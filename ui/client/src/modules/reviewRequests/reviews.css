@@ -1,0 +1,233 @@
+/* Review requests (module reviewRequests): the styles only its screens use. Loaded with the module's chunk; what it shares with the other optional views is in ../shared.css, the list, pill and toolbar styles of the whole client in styles.css. Tokens only (shell/tokens.css). */
+
+.rv-row {
+  grid-template-columns: 170px 1fr auto;
+}
+
+.rv-row.is-me {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.rv-state-col {
+  justify-content: flex-end;
+}
+
+.rv-state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.rv-posted {
+  background: color-mix(in srgb, var(--state-ok) 16%, transparent);
+  color: var(--tone-done-fg);
+  font-weight: 600;
+}
+
+.rv-stale {
+  border-color: var(--warn);
+  color: var(--tone-warn-fg);
+}
+
+.sev {
+  font-weight: 600;
+}
+
+.sev-blocker { background: var(--bad); color: var(--color-on-accent); }
+
+.sev-major { background: color-mix(in srgb, var(--state-error) 18%, transparent); color: var(--tone-bad-fg); }
+
+.sev-minor { background: color-mix(in srgb, var(--state-warn) 16%, transparent); color: var(--tone-warn-fg); }
+
+.sev-nit { background: var(--bg-elev); color: var(--text-dim); border: 1px solid var(--border); }
+
+.rv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.rv-stale-banner {
+  background: color-mix(in srgb, var(--state-warn) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--state-warn) 40%, transparent);
+  margin-bottom: 14px;
+}
+
+.rv-posted-banner {
+  background: color-mix(in srgb, var(--state-ok) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--state-ok) 40%, transparent);
+  margin-bottom: 14px;
+}
+
+.rv-stale-banner p,
+.rv-posted-banner p {
+  margin: 4px 0 6px;
+}
+
+.rv-meta {
+  margin: 6px 0 0;
+}
+
+.rv-lenses {
+  margin: -4px 0 12px;
+}
+
+.rv-findings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rv-finding {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  opacity: 0.7;
+}
+
+.rv-finding.is-selected {
+  opacity: 1;
+  border-color: var(--border-strong);
+}
+
+.rv-finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.rv-finding-head input {
+  accent-color: var(--accent);
+}
+
+.rv-ref {
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.rv-title {
+  flex: 1 1 200px;
+  font-weight: 600;
+}
+
+.rv-footer {
+  position: sticky;
+  bottom: -40px;
+  margin: 18px -22px -40px;
+  padding: 14px 22px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 16px rgb(var(--shadow-rgb) / 0.06);
+}
+
+.rv-overall-label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.rv-public {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--tone-warn-fg);
+}
+
+.rv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rv-confirm {
+  width: min(640px, 100%);
+}
+
+.rv-preview {
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 10px 12px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.rv-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.rv-preview-list {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--fs-sm);
+}
+
+.rv-preview-body {
+  margin-top: 3px;
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+}
+
+@media (max-width: 860px) {
+  .rv-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rv-author {
+  margin-bottom: 8px;
+}
+
+.rv-author-items {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-sm);
+}
+
+.rv-author-items label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  line-height: 1.4;
+}
+
+.rv-author-items input {
+  margin-top: 3px;
+}
+
+.rv-ask {
+  margin: 10px 0 14px;
+}
+
+/* A neutral chip, and the note shown while something is being worked out. */
+.chip-cat { background: var(--bg-elev); color: var(--text-dim); border: 1px solid var(--border); }
+.plan-pending {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  font-size: var(--fs-base);
+  background: var(--bg-elev);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+}

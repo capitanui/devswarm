@@ -1,0 +1,53 @@
+{
+  "id": "browser",
+  "title": "Headless browser (Chrome DevTools MCP)",
+  "description": "A local headless Chrome for UI test rounds. Started as a child process of the agent run.",
+  "toolsConfirmed": true,
+  "connector": {
+    "kind": "testenv",
+    "provider": "chrome-devtools",
+    "enabled": true,
+    "mcp": {
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "--prefer-offline",
+        "-y",
+        "chrome-devtools-mcp@1.2.0",
+        "--headless=true",
+        "--isolated=true",
+        "--no-usage-statistics",
+        "--no-performance-crux"
+      ]
+    },
+    "capabilities": {
+      "browser.use": [
+        "click",
+        "close_page",
+        "evaluate_script",
+        "fill",
+        "fill_form",
+        "get_console_message",
+        "get_network_request",
+        "handle_dialog",
+        "hover",
+        "list_console_messages",
+        "list_network_requests",
+        "list_pages",
+        "navigate_page",
+        "new_page",
+        "press_key",
+        "resize_page",
+        "select_page",
+        "take_screenshot",
+        "take_snapshot",
+        "type_text",
+        "upload_file",
+        "wait_for"
+      ]
+    },
+    "notes": {
+      "browser.use": "chrome-devtools: new_page then navigate_page; take_snapshot to find elements; click / fill / fill_form / press_key; wait_for the expected text; take_screenshot with `filePath` (it must be inside the swarm checkout); list_console_messages; list_network_requests / get_network_request."
+    }
+  }
+}

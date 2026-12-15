@@ -1,0 +1,192 @@
+/*
+ * The graph canvas, shared by the run graph (run/GraphCanvas.tsx) and the
+ * workflow canvas (settings/WorkflowCanvas.tsx): the dotted ground that is
+ * panned and zoomed, the zoom bar, the layer of edges, and the box of a
+ * node. What only one of them draws is in its own sheet (run/run.css,
+ * settings/workflowCanvas.css).
+ */
+.gc {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+  overflow: hidden;
+  background-color: var(--color-surface-sunken);
+  background-image: radial-gradient(var(--color-border) 1px, transparent 1px);
+  background-size: 20px 20px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.gc:active {
+  cursor: grabbing;
+}
+.gc:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: -2px;
+}
+.gc-tools {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  box-shadow: var(--elev-1);
+  cursor: default;
+}
+.gc-tools .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+}
+.gc-scale {
+  min-width: 42px;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.gc-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.gc-edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.ge {
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+}
+.gn {
+  position: absolute;
+  display: flex;
+  border: 1px solid var(--color-border-strong);
+  border-left: 4px solid var(--state-neutral);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  box-shadow: var(--elev-1);
+  cursor: default;
+}
+.gn-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.gn-main:hover {
+  background: var(--color-surface-hover);
+}
+.gn-main:focus-visible,
+.gn-expand:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 1px;
+}
+.gn-top,
+.gn-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.gn-icon {
+  display: inline-flex;
+  flex: none;
+}
+.gn-kicker {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gn-meta {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+.gn-top .rs {
+  margin-left: auto;
+}
+.gn-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+}
+.gn-sub {
+  min-height: 18px;
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+}
+.gn-detail,
+.gn-doing {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gn-detail {
+  font-family: var(--font-mono);
+}
+.gn-badge {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gn-badge-err {
+  border-color: var(--state-error);
+  color: var(--state-error-fg);
+}
+.gn.is-selected {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 2px;
+}
+.gn.is-dim {
+  opacity: 0.4;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc-layer {
+    will-change: auto;
+  }
+}

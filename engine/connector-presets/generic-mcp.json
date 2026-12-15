@@ -1,0 +1,25 @@
+{
+  "id": "generic-mcp",
+  "title": "Generic MCP server",
+  "description": "Any MCP server: give its address (or switch the transport to stdio and give the program that starts it), run \"Test\" to list its tools, then map each capability your agents need to the tools that provide it and write a usage note for each. It maps nothing until you do.",
+  "toolsConfirmed": false,
+  "secrets": [],
+  "setup": [
+    "Fill in the address, or choose the stdio transport and give the command and its arguments.",
+    "Refer to a token as ${secret:NAME} in a header or an environment variable and store the value in the Secrets fields.",
+    "Run Test: the discovered tool list appears next to the capability map — click a tool to add it to a capability.",
+    "Write a usage note for every capability you map: the query language, the field names and how results page. Agents read it in their prompt."
+  ],
+  "tools": {},
+  "connector": {
+    "kind": "generic",
+    "provider": "",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "http",
+      "url": "https://REPLACE-ME.example/mcp"
+    },
+    "capabilities": {}
+  }
+}

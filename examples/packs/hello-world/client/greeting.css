@@ -1,0 +1,20 @@
+/* The Greeting tab. Loaded with the tab's chunk; a pack keeps its styles in its own files and prefixes its classes. */
+.hw-greeting {
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.hw-greeting-text {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+}
+.hw-greeting-note {
+  margin: 0;
+  color: var(--text-dim);
+}
+.hw-greeting-by {
+  color: var(--text-faint);
+}

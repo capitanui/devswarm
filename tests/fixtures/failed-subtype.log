@@ -1,0 +1,2 @@
+{"type":"system","subtype":"init","cwd":"/work/repo","session_id":"11111111-2222-4333-8444-555555555555","tools":["Bash","Read"],"model":"claude-opus-4-5","permissionMode":"bypassPermissions"}
+{"type":"result","subtype":"error_max_turns","is_error":true,"duration_ms":61234,"duration_api_ms":50000,"num_turns":7,"session_id":"11111111-2222-4333-8444-555555555555"}

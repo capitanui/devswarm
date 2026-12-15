@@ -1,0 +1,31 @@
+# A user's Codex configuration, as its documentation describes it.
+model = "some-model"
+approval_policy = "on-request"
+
+[mcp_servers.tracker]
+url = "https://tracker.example.test/mcp"
+bearer_token_env_var = "TRACKER_TOKEN"   # the token is in the environment
+enabled_tools = ["get_issue", "list_issues"]
+
+[mcp_servers."code host"]
+url = "https://code.example.test/mcp"
+http_headers = { "X-Api-Key" = "fixture-codex-header-0123456789abcdef", Accept = "application/json" }
+
+[mcp_servers.local-tool]
+command = "npx"
+args = [
+  "-y",
+  "local-tool-mcp",
+  "--token=fixture-codex-arg-0123456789abcdef",
+]
+env_vars = ["TOOL_HOME"]
+enabled = false
+
+[mcp_servers.local-tool.env]
+TOOL_API_KEY = "fixture-codex-env-0123456789abcdef"
+
+[mcp_servers.signin]
+url = "https://signin.example.test/mcp"
+
+[features]
+multi_agent = false

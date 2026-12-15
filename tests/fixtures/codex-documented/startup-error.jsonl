@@ -1,0 +1,4 @@
+{"type":"swarm.run","harness":"codex","model":"test-model","price":{"input":2,"cachedInput":0.5,"output":10},"fixture":"FIXTURE built by hand from the documented `codex exec --json` event schema. It was NOT captured from a real run."}
+error: unexpected argument '--bogus' found
+
+Usage: codex exec [OPTIONS] [PROMPT]

@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022"
+    ],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "engine/**/*.ts",
+    "slack/**/*.ts",
+    "scripts/**/*.ts",
+    "packs/index.ts",
+    "packs/*/pack.ts",
+    "packs/*/engine/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "ui",
+    ".swarm"
+  ]
+}

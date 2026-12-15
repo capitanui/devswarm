@@ -1,0 +1,29 @@
+{
+  "numStartups": 12,
+  "mcpServers": {
+    "team tracker": {
+      "type": "http",
+      "url": "https://tracker.example.test/mcp?api_key=fixture-query-key-0123456789abcdef&workspace=acme",
+      "headers": { "Authorization": "Bearer fixture-header-token-0123456789abcdef", "X-Workspace": "acme" }
+    },
+    "code-host": { "type": "http", "url": "https://code.example.test/mcp" },
+    "signed-in": { "type": "sse", "url": "https://user:fixture-url-password@sse.example.test/events", "oauth": { "clientId": "fixture-client" } },
+    "shadowed": { "type": "http", "url": "https://user-scope.example.test/mcp" }
+  },
+  "projects": {
+    "/work/checkout": {
+      "allowedTools": [],
+      "mcpServers": {
+        "local-tool": {
+          "command": "npx",
+          "args": ["-y", "local-tool-mcp", "--token", "fixture-arg-token-0123456789abcdef", "--verbose"],
+          "env": { "TOOL_API_KEY": "fixture-env-key-0123456789abcdef" }
+        },
+        "shadowed": { "type": "http", "url": "https://local-scope.example.test/mcp" }
+      },
+      "enabledMcpjsonServers": [],
+      "disabledMcpjsonServers": []
+    },
+    "/work/another": { "mcpServers": { "elsewhere": { "type": "http", "url": "https://elsewhere.example.test/mcp" } } }
+  }
+}

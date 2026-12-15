@@ -1,0 +1,57 @@
+/*
+ * What the views of the optional core modules share with each other and the
+ * core does not use: the team backlog, the pull-request list and the review
+ * requests. Each of those modules imports this file with its own styles, so
+ * it is loaded with the first of them that is on and not at all when none is.
+ * Tokens only (shell/tokens.css).
+ */
+
+/* A checkbox with its label in a toolbar */
+.pool-check {
+  cursor: pointer;
+}
+
+/* The counts under a list's title */
+.pr-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex-basis: 100%;
+  margin-top: 4px;
+}
+.pr-tone-ok { background: color-mix(in srgb, var(--state-ok) 15%, transparent); color: var(--tone-done-fg); }
+.pr-tone-warn { background: color-mix(in srgb, var(--state-warn) 16%, transparent); color: var(--tone-warn-fg); }
+
+/* The reference and title of a pull request in a row */
+.pr-ref {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pr-title-link {
+  color: var(--text);
+  text-decoration: none;
+}
+.pr-title-link:hover {
+  color: var(--color-accent-fg);
+  text-decoration: underline;
+}
+
+/* The panel of a dropdown (the multi-select filter, the alerts list) */
+.ms-pop {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 220px;
+  max-width: min(360px, 90vw);
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+}

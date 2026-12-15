@@ -1,0 +1,175 @@
+{
+  "id": "gateway",
+  "title": "Example gateway (test fixture)",
+  "description": "A stand-in for one MCP gateway in front of a tracker, a code host with CI, observability, docs and test environments. Used by the core tests: the address is not real and nothing is ever connected to it.",
+  "toolsConfirmed": true,
+  "connector": {
+    "kind": "generic",
+    "provider": "example-gateway",
+    "enabled": true,
+    "mcp": {
+      "transport": "http",
+      "url": "https://gateway.example.test/mcp"
+    },
+    "capabilities": {
+      "ci.logs.read": [
+        "github_get_job_logs"
+      ],
+      "ci.runs.read": [
+        "github_actions_get",
+        "github_actions_list"
+      ],
+      "codehost.branch.list": [
+        "github_list_branches"
+      ],
+      "codehost.code.read": [
+        "github_get_file_contents"
+      ],
+      "codehost.code.search": [
+        "github_search_code"
+      ],
+      "codehost.pr.comment": [
+        "github_add_issue_comment"
+      ],
+      "codehost.pr.create": [
+        "github_create_pull_request"
+      ],
+      "codehost.pr.read": [
+        "github_pull_request_read"
+      ],
+      "codehost.pr.reply": [
+        "github_add_reply_to_pull_request_comment"
+      ],
+      "codehost.pr.review": [
+        "github_pull_request_review_write"
+      ],
+      "codehost.pr.reviewComment": [
+        "github_add_comment_to_pending_review"
+      ],
+      "codehost.pr.search": [
+        "github_search_pull_requests"
+      ],
+      "codehost.pr.update": [
+        "github_update_pull_request"
+      ],
+      "codehost.pr.updateBranch": [
+        "github_update_pull_request_branch"
+      ],
+      "codehost.repo.search": [
+        "github_search_repositories"
+      ],
+      "dashboards.read": [
+        "grafana_generate_deeplink",
+        "grafana_get_dashboard_panel_queries",
+        "grafana_list_datasources",
+        "grafana_search_dashboards"
+      ],
+      "docs.read": [
+        "docs_get_page"
+      ],
+      "docs.search": [
+        "docs_search_docs",
+        "docs_semantic_search"
+      ],
+      "logs.query": [
+        "elasticsearch_count",
+        "elasticsearch_search",
+        "grafana_find_error_pattern_logs",
+        "grafana_find_slow_requests",
+        "grafana_query_loki_logs",
+        "grafana_query_loki_stats",
+        "opensearch_ppl",
+        "opensearch_search",
+        "opensearch_sql"
+      ],
+      "logs.schema": [
+        "elasticsearch_describe_index",
+        "elasticsearch_list_indices",
+        "grafana_list_loki_label_names",
+        "grafana_list_loki_label_values",
+        "opensearch_describe_index",
+        "opensearch_list_indices"
+      ],
+      "metrics.query": [
+        "grafana_query_prometheus",
+        "grafana_query_prometheus_histogram",
+        "metrics_query",
+        "metrics_query_range"
+      ],
+      "metrics.schema": [
+        "grafana_list_prometheus_label_values",
+        "grafana_list_prometheus_metric_names",
+        "metrics_label_values",
+        "metrics_metrics"
+      ],
+      "testenv.instance.manage": [
+        "testenv_create_instance",
+        "testenv_delete_instance",
+        "testenv_extend_ttl",
+        "testenv_pull_restart_instance",
+        "testenv_upgrade_instance"
+      ],
+      "testenv.instance.read": [
+        "testenv_get_instance",
+        "testenv_list_instances",
+        "testenv_search_branches",
+        "testenv_search_database_images",
+        "testenv_search_web_images"
+      ],
+      "testenv.provision": [
+        "testenv_create_instance",
+        "testenv_upgrade_instance",
+        "testenv_delete_instance"
+      ],
+      "tracker.attachment.create": [
+        "linear_create_attachment"
+      ],
+      "tracker.comment.list": [
+        "linear_list_comments"
+      ],
+      "tracker.customerNeed.list": [
+        "linear_list_customer_needs"
+      ],
+      "tracker.document.get": [
+        "linear_get_document"
+      ],
+      "tracker.image.read": [
+        "linear_extract_images"
+      ],
+      "tracker.issue.create": [
+        "linear_save_issue"
+      ],
+      "tracker.issue.get": [
+        "linear_get_issue"
+      ],
+      "tracker.issue.list": [
+        "linear_list_issues"
+      ],
+      "tracker.issue.update": [
+        "linear_save_issue"
+      ],
+      "tracker.label.list": [
+        "linear_list_issue_labels"
+      ],
+      "tracker.status.list": [
+        "linear_list_issue_statuses"
+      ],
+      "tracker.team.list": [
+        "linear_list_teams"
+      ]
+    },
+    "notes": {
+      "tracker.issue.update": "Linear through the gateway: linear_save_issue with the issue id sets the status by name (`state`) and the assignee (`assignee: \"me\"`). Read the team's status names with linear_list_issue_statuses first.",
+      "tracker.issue.create": "linear_save_issue without an id creates the issue; pass `team`, `title` and `description` (markdown, literal newlines), and as needed `state` (a status name), `assignee` (\"me\"), `labels` (existing label names), `priority` (0-4), `relatedTo` (issue keys) and `links` ([{url, title}]). Read the new issue back with linear_get_issue for `identifier`, `id`, `url` and `gitBranchName`.",
+      "tracker.issue.get": "linear_get_issue: `id` is the issue key (e.g. ABC-123). Pass `fields` with only what you need (uuid = the internal id, status, statusType, team, assignee, description, attachments, relations, parentId, project, labels, gitBranchName, url); `includeRelations: true` adds related and blocking issues. PRs linked by the GitHub integration are in `attachments`.",
+      "tracker.issue.list": "linear_list_issues: filters are `assignee` (\"me\", a user, or null for unassigned), `team`, `state` (a status type — triage, backlog, unstarted, started, completed, canceled — or a status name), `query` (text search), `updatedAt` (an ISO time, or a duration such as -P30D), `orderBy` (e.g. \"updatedAt\") and `limit` (at most 100). Always pass `fields`: id (the key), uuid (the internal id), title, url, gitBranchName (the suggested branch name), status, statusType, team, project, labels, priority, assignee, createdAt, updatedAt, parentId, description. Page with `cursor` while `hasNextPage` is true. `priority` may come back as {value, name}: use `value`. For the engine's `reconcile`, report each issue in the neutral shape as: key = id, id = uuid, url, title, team, status, statusCategory = statusType (report \"duplicate\" as canceled), priority = the numeric value, labels, parent = parentId, branch = gitBranchName, assignee, createdAt, updatedAt. A status category in config (tracker.assigned.excludeCategories, tracker.pool.categories) is a status type (`state`) here.",
+      "tracker.status.list": "linear_list_issue_statuses with `team`: the team's status names and types.",
+      "tracker.label.list": "linear_list_issue_labels with `team`: the labels that exist. Do not create labels.",
+      "tracker.team.list": "linear_list_teams; page with `cursor` while `hasNextPage` is true.",
+      "tracker.comment.list": "linear_list_comments with the issue key.",
+      "tracker.customerNeed.list": "linear_list_customer_needs with `issue` = the issue key and `limit`.",
+      "tracker.attachment.create": "linear_create_attachment with the issue key, `url` and `title`.",
+      "testenv.provision": "One instance per branch image: created with testenv_create_instance, moved to a new image with testenv_upgrade_instance and removed with testenv_delete_instance. Reuse an instance of an earlier round before creating one."
+    }
+  }
+}

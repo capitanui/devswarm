@@ -1,0 +1,106 @@
+{
+  "id": "aws-cloudwatch",
+  "title": "AWS CloudWatch (logs and metrics)",
+  "description": "Logs, metrics and alarms of a cloud account through AWS Labs' CloudWatch MCP server. Credentials come from a named profile of this machine's AWS configuration, never from this file. Template: it is switched off and its capability map has not been checked against your server. Fill in what is marked REPLACE-ME, store the secret, then run \"Test\": the editor compares the map with the tools the server really lists and offers the fix for every name that differs.",
+  "toolsConfirmed": false,
+  "server": {
+    "name": "CloudWatch MCP Server (AWS Labs)",
+    "docs": [
+      "https://awslabs.github.io/mcp/servers/cloudwatch-mcp-server"
+    ],
+    "checked": "2026-12-13"
+  },
+  "secrets": [],
+  "setup": [
+    "Install uv (it provides uvx) and configure a profile for a role that may read CloudWatch metrics, alarms and logs (start, read and stop Logs Insights queries); put its name and the region in the environment."
+  ],
+  "tools": {
+    "analyze_log_group": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://awslabs.github.io/mcp/servers/cloudwatch-mcp-server"
+    },
+    "analyze_metric": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://awslabs.github.io/mcp/servers/cloudwatch-mcp-server"
+    },
+    "cancel_logs_insight_query": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://awslabs.github.io/mcp/servers/cloudwatch-mcp-server"
+    },
+    "describe_log_groups": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://awslabs.github.io/mcp/servers/cloudwatch-mcp-server"
+    },
+    "execute_log_insights_query": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://awslabs.github.io/mcp/servers/cloudwatch-mcp-server"
+    },
+    "get_active_alarms": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://awslabs.github.io/mcp/servers/cloudwatch-mcp-server"
+    },
+    "get_alarm_history": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://awslabs.github.io/mcp/servers/cloudwatch-mcp-server"
+    },
+    "get_logs_insight_query_results": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://awslabs.github.io/mcp/servers/cloudwatch-mcp-server"
+    },
+    "get_metric_data": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://awslabs.github.io/mcp/servers/cloudwatch-mcp-server"
+    },
+    "get_metric_metadata": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://awslabs.github.io/mcp/servers/cloudwatch-mcp-server"
+    }
+  },
+  "connector": {
+    "kind": "observability",
+    "provider": "aws-cloudwatch",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "stdio",
+      "command": "uvx",
+      "args": [
+        "awslabs.cloudwatch-mcp-server@latest"
+      ],
+      "env": {
+        "AWS_PROFILE": "REPLACE-ME",
+        "AWS_REGION": "REPLACE-ME",
+        "FASTMCP_LOG_LEVEL": "ERROR"
+      }
+    },
+    "capabilities": {
+      "logs.query": [
+        "execute_log_insights_query",
+        "get_logs_insight_query_results",
+        "cancel_logs_insight_query"
+      ],
+      "logs.schema": [
+        "describe_log_groups",
+        "analyze_log_group"
+      ],
+      "metrics.query": [
+        "get_metric_data",
+        "analyze_metric"
+      ],
+      "metrics.schema": [
+        "get_metric_metadata"
+      ],
+      "alerts.read": [
+        "get_active_alarms",
+        "get_alarm_history"
+      ]
+    },
+    "notes": {
+      "logs.query": "The query is the Logs Insights language, run against one or more log groups over a start and end time: `fields @timestamp, @message | filter @message like /ERROR/ | sort @timestamp desc | limit 50`; count with `| stats count(*) by bin(5m)`; JSON log fields are addressed by name (`filter level = \"ERROR\"`). A query is asynchronous: the execute tool returns a query id, the results tool returns the rows once it has finished — poll it, and cancel a query you no longer need. A query scans every byte in its time range: keep the range short.",
+      "logs.schema": "Find the log group first (a name prefix narrows the list; a service's group is usually named after it). The analysis tool summarises one group: anomalies, the commonest message patterns and error patterns.",
+      "metrics.query": "A metric is named by namespace, metric name and dimensions (e.g. namespace AWS/ApplicationELB, metric HTTPCode_Target_5XX_Count, dimension LoadBalancer), read over a start and end time with a statistic (Sum, Average, p95) and a period in seconds. The metadata tool under metrics.schema says what a metric means and which statistic suits it; the analysis tool reports its trend and seasonality.",
+      "metrics.schema": "What a metric measures, its unit and the statistics that suit it, by namespace and metric name.",
+      "alerts.read": "The alarms in the ALARM state now, and one alarm's state changes over a time range."
+    }
+  }
+}

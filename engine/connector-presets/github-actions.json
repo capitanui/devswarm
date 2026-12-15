@@ -1,0 +1,73 @@
+{
+  "id": "github-actions",
+  "title": "GitHub Actions",
+  "description": "CI only: workflow runs, jobs and their logs through the Actions tool group of GitHub's hosted MCP server. Use it when CI is not provided by your code-host connector (the GitHub preset already includes these tools). Template: it is switched off and its capability map has not been checked against your server. Fill in what is marked REPLACE-ME, store the secret, then run \"Test\": the editor compares the map with the tools the server really lists and offers the fix for every name that differs.",
+  "toolsConfirmed": false,
+  "server": {
+    "name": "GitHub MCP Server (hosted), Actions toolset",
+    "docs": [
+      "https://github.com/github/github-mcp-server/blob/main/README.md",
+      "https://github.com/github/github-mcp-server/blob/main/docs/remote-server.md"
+    ],
+    "checked": "2026-12-13"
+  },
+  "secrets": [
+    "github"
+  ],
+  "setup": [
+    "Create a personal access token that can read Actions (and write, to re-run jobs) for the repositories; store it as the secret.",
+    "Append /readonly to the address for a connector that cannot re-run or start anything."
+  ],
+  "tools": {
+    "actions_get": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "actions_list": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "actions_run_trigger": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    },
+    "get_job_logs": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/github/github-mcp-server/blob/main/README.md"
+    }
+  },
+  "connector": {
+    "kind": "ci",
+    "provider": "github-actions",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "http",
+      "url": "https://api.githubcopilot.com/mcp/x/actions",
+      "headers": {
+        "Authorization": "Bearer ${secret:github}"
+      }
+    },
+    "capabilities": {
+      "ci.runs.read": [
+        "actions_list",
+        "actions_get"
+      ],
+      "ci.logs.read": [
+        "get_job_logs"
+      ],
+      "ci.rerun": [
+        "actions_run_trigger"
+      ],
+      "ci.runs.trigger": [
+        "actions_run_trigger"
+      ]
+    },
+    "notes": {
+      "ci.runs.read": "Two tools, each with a `method`. List: `list_workflow_runs` (filter by branch, event, status or head commit in `workflow_runs_filter`), `list_workflow_jobs` with `resource_id` = the run id, `list_workflows`. Get one: `get_workflow_run`, `get_workflow_job`, `get_workflow_run_logs_url` with `resource_id`. The run id is the number in a check's details address (…/actions/runs/<run id>/job/<job id>). Page with `page` and `perPage`.",
+      "ci.logs.read": "`owner`, `repo` and either `job_id`, or `run_id` with `failed_only: true` for every failed job of a run; `return_content: true` returns the text instead of an address and `tail_lines` keeps it to the end of the log, where the failure is.",
+      "ci.rerun": "The run tool with a `method` and `run_id`: re-run only the failed jobs of a run (preferred), or the whole run. The tool's own schema lists the method names.",
+      "ci.runs.trigger": "`method: run_workflow` with `workflow_id` (the workflow's file name or id), `ref` and `inputs`. Only workflows that can be started by hand accept it."
+    }
+  }
+}

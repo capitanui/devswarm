@@ -1,0 +1,125 @@
+{
+  "id": "grafana",
+  "title": "Grafana (Loki and Prometheus)",
+  "description": "Dashboards, Loki logs and Prometheus metrics behind one Grafana, through Grafana's own MCP server started as a local program with a service-account token. Template: it is switched off and its capability map has not been checked against your server. Fill in what is marked REPLACE-ME, store the secret, then run \"Test\": the editor compares the map with the tools the server really lists and offers the fix for every name that differs.",
+  "toolsConfirmed": false,
+  "server": {
+    "name": "Grafana MCP server (mcp-grafana)",
+    "docs": [
+      "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    ],
+    "checked": "2026-12-13"
+  },
+  "secrets": [
+    "grafana"
+  ],
+  "setup": [
+    "Install uv (it provides uvx), or use the server's binary or container image and change the command.",
+    "Create a service account with the Viewer role in Grafana, give it a token and store that as the secret; put your Grafana's address in GRAFANA_URL.",
+    "--disable-write keeps the server read-only; remove tool groups you do not use with --disable-<group>."
+  ],
+  "tools": {
+    "get_dashboard_by_uid": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    },
+    "get_dashboard_summary": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    },
+    "list_datasources": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    },
+    "list_loki_label_names": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    },
+    "list_loki_label_values": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    },
+    "list_prometheus_label_names": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    },
+    "list_prometheus_label_values": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    },
+    "list_prometheus_metric_metadata": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    },
+    "list_prometheus_metric_names": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    },
+    "query_loki_logs": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    },
+    "query_loki_stats": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    },
+    "query_prometheus": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    },
+    "search_dashboards": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://github.com/grafana/mcp-grafana/blob/main/README.md"
+    }
+  },
+  "connector": {
+    "kind": "observability",
+    "provider": "grafana",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "stdio",
+      "command": "uvx",
+      "args": [
+        "mcp-grafana",
+        "--disable-write"
+      ],
+      "env": {
+        "GRAFANA_URL": "https://REPLACE-ME.example",
+        "GRAFANA_SERVICE_ACCOUNT_TOKEN": "${secret:grafana}"
+      }
+    },
+    "capabilities": {
+      "logs.query": [
+        "query_loki_logs",
+        "query_loki_stats"
+      ],
+      "logs.schema": [
+        "list_loki_label_names",
+        "list_loki_label_values"
+      ],
+      "metrics.query": [
+        "query_prometheus"
+      ],
+      "metrics.schema": [
+        "list_prometheus_metric_names",
+        "list_prometheus_label_names",
+        "list_prometheus_label_values",
+        "list_prometheus_metric_metadata"
+      ],
+      "dashboards.read": [
+        "search_dashboards",
+        "get_dashboard_by_uid",
+        "get_dashboard_summary",
+        "list_datasources"
+      ]
+    },
+    "notes": {
+      "logs.query": "The query is LogQL against a Loki data source: every query tool takes the data source's uid (from the data-source list under dashboards.read). A stream selector is required: `{app=\"<name>\", env=\"prod\"} |= \"error\"`; parse then filter fields with `| json | status >= 500` or `| logfmt`; count instead of listing with a metric query: `sum by (level) (count_over_time({app=\"<name>\"}[5m]))`. Give a start and end time and a line limit; the stats tool says how much a selector would scan before you run it.",
+      "logs.schema": "Label names, then the values of one label, for a data source and time range — find the right `app` / `namespace` / `service` label before querying.",
+      "metrics.query": "The query is PromQL against a Prometheus data source (its uid). Instant or range: a range query needs a start, an end and a step. Rates: `sum by (status) (rate(http_requests_total{job=\"<job>\"}[5m]))`; latency: `histogram_quantile(0.95, sum by (le) (rate(<metric>_bucket[5m])))`. Compare the same window before and after a release.",
+      "metrics.schema": "Metric names (filter by a regular expression), their type and help text, label names and the values of a label.",
+      "dashboards.read": "Search dashboards by title; a dashboard's summary names its panels, the full dashboard by uid has each panel's queries — reuse those instead of inventing metric names. The data-source list gives the uid and type every query tool needs."
+    }
+  }
+}

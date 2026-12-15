@@ -1,0 +1,172 @@
+{
+  "id": "jira",
+  "title": "Jira",
+  "description": "Issue tracker (Jira Cloud, Server or Data Center) through the community mcp-atlassian server, started as a local program with an API token. A status is changed by performing a workflow transition, not by setting a field: map tracker.issue.transition and tracker.status.list as well as tracker.issue.update. Template: it is switched off and its capability map has not been checked against your server. Fill in what is marked REPLACE-ME, store the secret, then run \"Test\": the editor compares the map with the tools the server really lists and offers the fix for every name that differs.",
+  "toolsConfirmed": false,
+  "server": {
+    "name": "mcp-atlassian",
+    "docs": [
+      "https://github.com/sooperset/mcp-atlassian/blob/main/README.md",
+      "https://mcp-atlassian.soomiles.com/docs/tools-reference",
+      "https://mcp-atlassian.soomiles.com/docs/tools/jira-issues"
+    ],
+    "checked": "2026-12-13"
+  },
+  "secrets": [
+    "jira"
+  ],
+  "setup": [
+    "Install uv (it provides uvx), or run the server from its container image instead and change the command.",
+    "Jira Cloud: create an API token for your Atlassian account and store it as the secret; set JIRA_URL to your site and JIRA_USERNAME to the account's email.",
+    "Jira Server or Data Center: replace JIRA_USERNAME and JIRA_API_TOKEN with JIRA_PERSONAL_TOKEN = ${secret:jira}.",
+    "Apply the suggested tracker settings (key pattern, issue address, status categories, status map). Applying shows what would change and asks first; it keeps an issue address that is already set and never writes the REPLACE-ME one. The status map names the transitions of the software development workflow (To Do, In Progress, In Review, Done): replace the names with the ones of your workflow, remove the in_review entry when your workflow has no review status, and add an entry for each further stage your workflow has a status for (testing, canceled)."
+  ],
+  "tools": {
+    "jira_add_comment": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://mcp-atlassian.soomiles.com/docs/tools-reference"
+    },
+    "jira_create_issue": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://mcp-atlassian.soomiles.com/docs/tools-reference"
+    },
+    "jira_create_remote_issue_link": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://mcp-atlassian.soomiles.com/docs/tools-reference"
+    },
+    "jira_get_all_projects": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://mcp-atlassian.soomiles.com/docs/tools-reference"
+    },
+    "jira_get_issue": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://mcp-atlassian.soomiles.com/docs/tools-reference"
+    },
+    "jira_get_issue_images": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://mcp-atlassian.soomiles.com/docs/tools-reference"
+    },
+    "jira_get_transitions": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://mcp-atlassian.soomiles.com/docs/tools-reference"
+    },
+    "jira_search": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://mcp-atlassian.soomiles.com/docs/tools-reference"
+    },
+    "jira_transition_issue": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://mcp-atlassian.soomiles.com/docs/tools-reference"
+    },
+    "jira_update_issue": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://mcp-atlassian.soomiles.com/docs/tools-reference"
+    }
+  },
+  "settings": {
+    "tracker": {
+      "provider": "jira",
+      "keyPattern": "[A-Z][A-Z0-9_]+-\\d+",
+      "issueUrlTemplate": "https://REPLACE-ME.atlassian.net/browse/{key}",
+      "statusCategories": {
+        "unstarted": [
+          "new",
+          "To Do"
+        ],
+        "started": [
+          "indeterminate",
+          "In Progress",
+          "In Review"
+        ],
+        "completed": [
+          "done",
+          "Done"
+        ]
+      },
+      "statusMap": {
+        "analyzing": {
+          "transition": "In Progress",
+          "status": "In Progress"
+        },
+        "implementing": {
+          "transition": "In Progress",
+          "status": "In Progress"
+        },
+        "in_review": {
+          "transition": "In Review",
+          "status": "In Review"
+        },
+        "done": {
+          "transition": "Done",
+          "status": "Done"
+        }
+      }
+    }
+  },
+  "connector": {
+    "kind": "tracker",
+    "provider": "jira",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "stdio",
+      "command": "uvx",
+      "args": [
+        "mcp-atlassian"
+      ],
+      "env": {
+        "JIRA_URL": "https://REPLACE-ME.atlassian.net",
+        "JIRA_USERNAME": "REPLACE-ME@example.com",
+        "JIRA_API_TOKEN": "${secret:jira}"
+      }
+    },
+    "capabilities": {
+      "tracker.issue.get": [
+        "jira_get_issue"
+      ],
+      "tracker.issue.list": [
+        "jira_search"
+      ],
+      "tracker.issue.create": [
+        "jira_create_issue"
+      ],
+      "tracker.issue.update": [
+        "jira_update_issue"
+      ],
+      "tracker.issue.transition": [
+        "jira_transition_issue"
+      ],
+      "tracker.status.list": [
+        "jira_get_transitions"
+      ],
+      "tracker.comment.list": [
+        "jira_get_issue"
+      ],
+      "tracker.comment.create": [
+        "jira_add_comment"
+      ],
+      "tracker.team.list": [
+        "jira_get_all_projects"
+      ],
+      "tracker.attachment.create": [
+        "jira_create_remote_issue_link"
+      ],
+      "tracker.image.read": [
+        "jira_get_issue_images"
+      ]
+    },
+    "notes": {
+      "tracker.issue.get": "By issue key: `issue_key` (e.g. PROJ-123). Pass `fields` (comma-separated: summary, status, assignee, priority, labels, parent, issuetype, project, description, created, updated) to keep the answer small. The status is `status.name`, its category `status.statusCategory.key` (new, indeterminate, done).",
+      "tracker.issue.list": "The query is JQL. Assigned to me and open: `assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC`. A project's unassigned backlog: `project = <KEY> AND statusCategory = \"To Do\" AND assignee is EMPTY`. In JQL the three status categories are written \"To Do\", \"In Progress\" and \"Done\"; `updated >= -30d` limits by age; text search is `text ~ \"words\"`. Ask only for the fields you need (summary, status, assignee, priority, labels, parent, issuetype, project, created, updated). Results come in pages of at most 50: repeat the call with the next start offset (or the page token the answer carries) until a page comes back short. Config tracker.assigned.query and tracker.pool.query, when set, are JQL to run as they are; otherwise build JQL from the team (the project key) and the categories. For the engine's `reconcile`, report each issue in the neutral shape as: key = the issue key (PROJ-123), id = the numeric issue id, url = <site>/browse/<key>, title = summary, team = the project key or name, status = status.name, statusCategory = status.statusCategory.key — \"new\" is unstarted, \"indeterminate\" is started, \"done\" is completed (report canceled when the resolution says the work will not be done, backlog when the status is the board's backlog) — priority = 1 Highest/Blocker, 2 High, 3 Medium, 4 Low/Lowest, 0 when unset, labels, parent = the parent or epic key, branch = leave out, assignee = the assignee's display name, createdAt = created, updatedAt = updated.",
+      "tracker.issue.create": "`project_key`, `summary` and `issue_type` (Task, Bug, Story — the project's own type names) are required; `description` is Markdown; `assignee` takes an email, display name or account id; other fields go in `additional_fields` as a JSON object (e.g. {\"labels\": [\"x\"], \"priority\": {\"name\": \"High\"}, \"parent\": \"PROJ-1\"}). The new issue starts in the workflow's first status: move it with tracker.issue.transition. Read it back for its key, id and address.",
+      "tracker.issue.update": "Changes fields only: `issue_key` plus `fields` as a JSON object, e.g. {\"assignee\": \"<email or account id>\"} to assign, {\"summary\": \"…\"}, {\"labels\": [...]}. \"Assign to me\" = the assignee set to the connector's own user (JIRA_USERNAME). A status cannot be set here: use tracker.issue.transition.",
+      "tracker.issue.transition": "Status changes are transitions. 1) tracker.status.list for the issue gives the transitions open from its current status, each with an id, a name and the status it leads to. 2) Pick one: when the write-back names a `transition`, the one with that name or id; when it only has a `target` status, the one that leads to that status. 3) Perform it with the issue key and the transition id. If none fits, the workflow does not allow that move from the current status: say so, do not chain transitions on your own. Afterwards read the issue and report the status it is in.",
+      "tracker.status.list": "Takes an issue key and returns the transitions available from that issue's current status (id, name, destination status) — not every status of the workflow, and it differs per issue.",
+      "tracker.comment.list": "Comments come with the issue: ask for it with `comment_limit` set (e.g. 50).",
+      "tracker.comment.create": "The issue key and the comment text in Markdown.",
+      "tracker.team.list": "The projects the account can see; a project's key is what an issue key starts with.",
+      "tracker.attachment.create": "Adds a web link (a remote link) to the issue: the issue key, the address and a title — use it to link a pull request.",
+      "tracker.image.read": "The images attached to an issue or embedded in its description, by issue key."
+    }
+  }
+}

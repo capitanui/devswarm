@@ -1,0 +1,161 @@
+{
+  "id": "gitlab",
+  "title": "GitLab",
+  "description": "Code host, merge requests and pipelines through GitLab's own MCP server (part of the instance, at /api/v4/mcp). The swarm's code-host settings (how a pull request is referred to and its address) implement one provider so far, so this preset gives agents the tools while references and links still follow that provider. Template: it is switched off and its capability map has not been checked against your server. Fill in what is marked REPLACE-ME, store the secret, then run \"Test\": the editor compares the map with the tools the server really lists and offers the fix for every name that differs.",
+  "toolsConfirmed": false,
+  "server": {
+    "name": "GitLab MCP server",
+    "docs": [
+      "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server/",
+      "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/",
+      "https://docs.gitlab.com/user/model_context_protocol/mcp_server_tools_merge_requests/",
+      "https://docs.gitlab.com/user/model_context_protocol/mcp_server_tools_ci/"
+    ],
+    "checked": "2026-12-13"
+  },
+  "secrets": [
+    "gitlab"
+  ],
+  "setup": [
+    "Put your instance's address in the URL (the hosted service's own address for the hosted service).",
+    "The server accepts an OAuth token with the mcp scope or a fine-grained personal access token allowed to execute MCP tools; legacy personal, project and group tokens are refused. Store the token as the secret. How the token is sent is not spelled out in the documentation: the bearer header here is to be confirmed by the first test.",
+    "There is no tool that brings a merge request's branch up to date with its target: agents do that with git."
+  ],
+  "tools": {
+    "get_job": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    },
+    "get_merge_request": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    },
+    "get_pipeline": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    },
+    "get_repository_file": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    },
+    "list_branches": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    },
+    "list_merge_requests": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    },
+    "list_pipelines": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    },
+    "list_projects": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    },
+    "list_repository_tree": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    },
+    "save_merge_request": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    },
+    "save_merge_request_review": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    },
+    "save_pipeline": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    },
+    "search": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server_tools/"
+    }
+  },
+  "connector": {
+    "kind": "codehost",
+    "provider": "gitlab",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "http",
+      "url": "https://REPLACE-ME.example/api/v4/mcp",
+      "headers": {
+        "Authorization": "Bearer ${secret:gitlab}"
+      }
+    },
+    "capabilities": {
+      "codehost.pr.read": [
+        "get_merge_request"
+      ],
+      "codehost.pr.search": [
+        "list_merge_requests"
+      ],
+      "codehost.pr.create": [
+        "save_merge_request"
+      ],
+      "codehost.pr.update": [
+        "save_merge_request"
+      ],
+      "codehost.pr.review": [
+        "save_merge_request_review"
+      ],
+      "codehost.pr.reviewComment": [
+        "save_merge_request_review"
+      ],
+      "codehost.pr.comment": [
+        "save_merge_request_review"
+      ],
+      "codehost.pr.reply": [
+        "save_merge_request_review"
+      ],
+      "codehost.code.read": [
+        "get_repository_file",
+        "list_repository_tree"
+      ],
+      "codehost.code.search": [
+        "search"
+      ],
+      "codehost.repo.search": [
+        "list_projects"
+      ],
+      "codehost.branch.list": [
+        "list_branches"
+      ],
+      "ci.runs.read": [
+        "list_pipelines",
+        "get_pipeline"
+      ],
+      "ci.logs.read": [
+        "get_job"
+      ],
+      "ci.rerun": [
+        "save_pipeline"
+      ],
+      "ci.runs.trigger": [
+        "save_pipeline"
+      ]
+    },
+    "notes": {
+      "codehost.pr.read": "A pull request is a merge request here. Identify it by `url`, or `project_id` (the numeric id or the full path group/project) and `merge_request_iid`. `include` adds what you need in the same call: diffs (with `detail`: none, stats or full_patch), commits, notes, discussions (review threads), pipelines, approvals, conflicts. The base answer has the state, the detailed merge status, reviewers and the head commit.",
+      "codehost.pr.search": "Filters: `scope` (created_by_me, assigned_to_me, review_requested) without a project lists across projects; `author_username`, `reviewer_username`, `state` (opened, closed, merged, all), `labels`, `search`; narrow with `project_id` or `group_id`. Page with `first` (at most 100) and `after`. The host's search-query syntax given in the prompt does not apply: express it with these filters.",
+      "codehost.pr.create": "The save tool without `merge_request_iid` creates: `project_id`, `title`, `source_branch`, `target_branch`, `description`. Do not repeat a create that succeeded.",
+      "codehost.pr.update": "The save tool with `merge_request_iid` updates: `title`, `description`, `reviewers`, `labels`, `state_event` (close or reopen).",
+      "codehost.pr.review": "One tool with a `method`: `submit_review` (diff comments, a verdict and a summary in one call), `approve` / `unapprove`, `resolve_discussion` with `discussion_id`.",
+      "codehost.pr.reviewComment": "`method: create_diff_note` with `new_path` / `old_path`, `new_line` / `old_line` and `body`.",
+      "codehost.pr.comment": "`method: create_note` with `body`.",
+      "codehost.pr.reply": "`method: reply_discussion` with `discussion_id` and `body`.",
+      "codehost.code.read": "A file by `project_id`, path and ref; a directory through the tree tool.",
+      "codehost.code.search": "The search tool with a scope (code, projects, merge requests, …) and the text; narrow it to one project or group. The tool's schema names the scopes.",
+      "codehost.repo.search": "The projects the token can see; narrow the list with a search text or a group.",
+      "codehost.branch.list": "The branches of one project (`project_id` = the numeric id or the full path).",
+      "ci.runs.read": "Pipelines of a project: filter by `ref` (a merge request's pipelines run on its source branch — or ask the merge request with `include: [\"pipelines\"]`), `status`, `source`; page with `page` and `per_page`. One pipeline with `include: [\"jobs\"]` (and `job_status: \"failed\"`) lists its jobs.",
+      "ci.logs.read": "The job tool with `include: [\"log\"]`; for a long log read the end first: `from: \"end\"` and a `byte_limit`, then earlier windows with `byte_offset`.",
+      "ci.rerun": "The pipeline save tool with `pipeline_id` and `action: \"retry\"` runs the pipeline's failed jobs again.",
+      "ci.runs.trigger": "The pipeline save tool without `pipeline_id` creates a pipeline for `ref` (or `merge_request_iid`). Never repeat a create that succeeded: it starts another pipeline."
+    }
+  }
+}

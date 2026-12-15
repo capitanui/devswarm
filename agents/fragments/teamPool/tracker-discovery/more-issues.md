@@ -1,0 +1,3 @@
+**b. Team backlog** (only if `pool` is set in the `tracker` config of step 1) — for each team in `pool.teams` and each status category in `pool.categories` (default triage, backlog, unstarted): list that team's issues of that category, `pool.limit` per query (default 100), same fields. When `pool.query` is set, it is the tracker's own query for the backlog: use it instead of the per-category lists. If `pool.unassignedOnly`, list unassigned issues only. **Skip issues assigned to the user** (they came from step a). Map the same way with `"source":"team-pool"`.
+
+**Candidates are the human's choice.** Never claim or assign a backlog issue; only report what the tracker says.

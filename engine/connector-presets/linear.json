@@ -1,0 +1,121 @@
+{
+  "id": "linear",
+  "title": "Linear",
+  "description": "Issue tracker through Linear's own hosted MCP server, with an API key sent as a bearer token. A status is set by name. The documentation gives the address and the sign-in but not the tool names, so every name here is to be confirmed by the first test. Template: it is switched off and its capability map has not been checked against your server. Fill in what is marked REPLACE-ME, store the secret, then run \"Test\": the editor compares the map with the tools the server really lists and offers the fix for every name that differs.",
+  "toolsConfirmed": false,
+  "server": {
+    "name": "Linear MCP server (hosted)",
+    "docs": [
+      "https://linear.app/docs/mcp"
+    ],
+    "checked": "2026-12-13"
+  },
+  "secrets": [
+    "linear"
+  ],
+  "setup": [
+    "Create a personal API key in the tracker's account settings (a read-only key is enough for discovery, not for status write-backs) and store it as the secret.",
+    "For read-only use the address https://mcp.linear.app/mcp/readonly.",
+    "Apply the suggested tracker settings and put your workspace's address in the issue address template."
+  ],
+  "tools": {
+    "get_document": {
+      "provenance": "to-be-confirmed"
+    },
+    "get_issue": {
+      "provenance": "to-be-confirmed"
+    },
+    "list_comments": {
+      "provenance": "to-be-confirmed"
+    },
+    "list_issue_labels": {
+      "provenance": "to-be-confirmed"
+    },
+    "list_issue_statuses": {
+      "provenance": "to-be-confirmed"
+    },
+    "list_issues": {
+      "provenance": "to-be-confirmed"
+    },
+    "list_teams": {
+      "provenance": "to-be-confirmed"
+    },
+    "save_comment": {
+      "provenance": "to-be-confirmed"
+    },
+    "save_issue": {
+      "provenance": "to-be-confirmed"
+    }
+  },
+  "settings": {
+    "tracker": {
+      "provider": "linear",
+      "keyPattern": "[A-Z][A-Z0-9]+-\\d+",
+      "issueUrlTemplate": "https://linear.app/REPLACE-ME/issue/{key}",
+      "statusMap": {
+        "analyzing": "In Progress",
+        "implementing": "In Progress",
+        "in_review": "In Review",
+        "done": "Done",
+        "canceled": "Canceled"
+      }
+    }
+  },
+  "connector": {
+    "kind": "tracker",
+    "provider": "linear",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "http",
+      "url": "https://mcp.linear.app/mcp",
+      "headers": {
+        "Authorization": "Bearer ${secret:linear}"
+      }
+    },
+    "capabilities": {
+      "tracker.issue.get": [
+        "get_issue"
+      ],
+      "tracker.issue.list": [
+        "list_issues"
+      ],
+      "tracker.issue.create": [
+        "save_issue"
+      ],
+      "tracker.issue.update": [
+        "save_issue"
+      ],
+      "tracker.comment.list": [
+        "list_comments"
+      ],
+      "tracker.comment.create": [
+        "save_comment"
+      ],
+      "tracker.status.list": [
+        "list_issue_statuses"
+      ],
+      "tracker.team.list": [
+        "list_teams"
+      ],
+      "tracker.label.list": [
+        "list_issue_labels"
+      ],
+      "tracker.document.get": [
+        "get_document"
+      ]
+    },
+    "notes": {
+      "tracker.issue.get": "By identifier (ABC-123) or internal id. The answer has the status name and its type, the team, the assignee, the suggested git branch name and the issue's address.",
+      "tracker.issue.list": "Filters, not a query language: the assignee (\"me\" = the key's own user; null = unassigned), the team, the state (a status name or a status type: triage, backlog, unstarted, started, completed, canceled), free text, an updated-since time, an order and a limit (at most 100 a page). Assigned to me and open = assignee \"me\" and leave out the completed and canceled types. Page with the cursor the answer returns while it says there is a next page. For the engine's `reconcile`, report each issue in the neutral shape as: key = the identifier (ABC-123), id = the internal uuid, url, title, team = the team name, status = the status name, statusCategory = the status type (triage, backlog, unstarted, started, completed, canceled; report \"duplicate\" as canceled), priority = the numeric value (0 none, 1 urgent … 4 low), labels = label names, parent = the parent issue's identifier, branch = the suggested git branch name, assignee = the assignee's name, createdAt, updatedAt. A status category in config (tracker.assigned.excludeCategories, tracker.pool.categories) is a status type here.",
+      "tracker.issue.create": "Without an id the tool creates: team, title, description (Markdown) and as needed the state (a status name), assignee (\"me\"), labels (names that exist), priority (0-4). Read the new issue back for its identifier, id, address and branch name.",
+      "tracker.issue.update": "With the issue's id or identifier the tool updates. A status move is by status name (config tracker.statusMap gives it): read the team's status names with tracker.status.list first when unsure. \"Assign to me\" = assignee \"me\". There are no transitions on this tracker: a write-back that names a `transition` is done through its `target` status.",
+      "tracker.status.list": "With a team: every status of that team's workflow, with its name and type.",
+      "tracker.comment.create": "The issue and the comment body in Markdown.",
+      "tracker.label.list": "The labels that exist, for a team. Do not create labels.",
+      "tracker.comment.list": "The comments of one issue, by its identifier, oldest first.",
+      "tracker.team.list": "The teams of the workspace, with their names and keys (a team's key is what its issue identifiers start with). Page with the cursor.",
+      "tracker.document.get": "A document linked from an issue, by its id or the slug in its address."
+    }
+  }
+}

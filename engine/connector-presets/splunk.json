@@ -1,0 +1,98 @@
+{
+  "id": "splunk",
+  "title": "Splunk",
+  "description": "Log search (and metrics kept in metric indexes) through the MCP Server app of the Splunk platform. The tool names are those of version 2 of the app; version 1 names them differently (the test will suggest the match). Template: it is switched off and its capability map has not been checked against your server. Fill in what is marked REPLACE-ME, store the secret, then run \"Test\": the editor compares the map with the tools the server really lists and offers the fix for every name that differs.",
+  "toolsConfirmed": false,
+  "server": {
+    "name": "Splunk MCP Server",
+    "docs": [
+      "https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/2.2/use-and-manage-mcp-server-tools",
+      "https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/2.0/connecting-to-the-mcp-server-and-settings"
+    ],
+    "checked": "2026-12-13"
+  },
+  "secrets": [
+    "splunk"
+  ],
+  "setup": [
+    "Install the MCP Server app on the search head. Its settings page shows the endpoint address: put it in the URL (the address here is the older management-port form).",
+    "Create an MCP token in the app for a user that may run searches and execute MCP tools, and store it as the secret. The token is shown once and works for MCP only."
+  ],
+  "tools": {
+    "splunk_get_index_info": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/2.2/use-and-manage-mcp-server-tools"
+    },
+    "splunk_get_indexes": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/2.2/use-and-manage-mcp-server-tools"
+    },
+    "splunk_get_metadata": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/2.2/use-and-manage-mcp-server-tools"
+    },
+    "splunk_get_query_results": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/2.2/use-and-manage-mcp-server-tools"
+    },
+    "splunk_get_sourcetypes": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/2.2/use-and-manage-mcp-server-tools"
+    },
+    "splunk_list_alerts": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/2.2/use-and-manage-mcp-server-tools"
+    },
+    "splunk_list_fired_alerts": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/2.2/use-and-manage-mcp-server-tools"
+    },
+    "splunk_run_query": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/2.2/use-and-manage-mcp-server-tools"
+    },
+    "splunk_submit_query": {
+      "provenance": "confirmed-from-docs",
+      "source": "https://help.splunk.com/en/splunk-enterprise/mcp-server-for-splunk-platform/2.2/use-and-manage-mcp-server-tools"
+    }
+  },
+  "connector": {
+    "kind": "observability",
+    "provider": "splunk",
+    "enabled": false,
+    "toolsConfirmed": false,
+    "mcp": {
+      "transport": "http",
+      "url": "https://REPLACE-ME.example:8089/services/mcp",
+      "headers": {
+        "Authorization": "Bearer ${secret:splunk}"
+      }
+    },
+    "capabilities": {
+      "logs.query": [
+        "splunk_run_query",
+        "splunk_submit_query",
+        "splunk_get_query_results"
+      ],
+      "logs.schema": [
+        "splunk_get_indexes",
+        "splunk_get_index_info",
+        "splunk_get_sourcetypes",
+        "splunk_get_metadata"
+      ],
+      "metrics.query": [
+        "splunk_run_query"
+      ],
+      "alerts.read": [
+        "splunk_list_alerts",
+        "splunk_list_fired_alerts"
+      ]
+    },
+    "notes": {
+      "logs.query": "The query is SPL in `query`. Always name the index and a time range inside the search: `search index=<index> sourcetype=<type> earliest=-24h latest=now <terms> | stats count by host`. Fields are `field=value`; `| head 50` keeps the answer small; count before you list (`| stats count`, `| timechart span=1h count`, `| top limit=20 <field>`). The run tool answers in one call and is cut off by a row limit or a timeout; for a long search submit it, then fetch the results by the search id, page by page. Record the SPL and the time range you ran.",
+      "logs.schema": "The indexes the account can search, one index's details, the sourcetypes with their event counts and first and last event, and host or source metadata for a time window. Look here before guessing an index name.",
+      "metrics.query": "Metrics live in metric indexes and are read with SPL: `| mstats avg(<metric>) WHERE index=<metrics index> span=5m BY host`; `| mcatalog values(metric_name) WHERE index=<metrics index>` lists the metric names.",
+      "alerts.read": "The alerts that are defined, and the ones that fired and have not expired."
+    }
+  }
+}
